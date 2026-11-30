@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- New cover with the official Olvid logo, provided by the Olvid team.
+
 ## [1.4.3] - 2026-11-16
 
 - Maintenance release, no functional change.
