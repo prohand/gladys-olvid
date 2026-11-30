@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- When Gladys cannot be reached, the integration now tests the path itself and says why in its logs: a firewall on the Gladys host dropping the traffic of the integrations' Docker network (with the rule to add), or Gladys not listening. The documentation has the matching troubleshooting entry.
+
 ## [1.4.4] - 2026-11-30
 
 - New cover with the official Olvid logo, provided by the Olvid team.

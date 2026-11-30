@@ -31,6 +31,7 @@ import {
   requiresReconnect,
   shouldRestartSession,
 } from './src/config.js';
+import { watchHostApi } from './src/hostApi.js';
 import {
   createLinkAttemptLimiter,
   handleIncomingMessage,
@@ -271,11 +272,15 @@ async function startOlvidSession() {
 // the container (SIGTERM/SIGINT).
 gladys.handleShutdown(async (signal) => {
   logger.info(`Received ${signal} -> graceful shutdown`);
+  stopHostApiWatch();
   await daemon.stop();
 });
 
 // --- Startup ---------------------------------------------------------------------
 logger.info('Starting the Olvid integration...');
+// The SDK only logs the raw socket error when Gladys cannot be reached: explain
+// the cause (most often a host firewall, see src/hostApi.js) while not connected.
+const stopHostApiWatch = watchHostApi({ gladys, logger });
 gladys.connect().catch((e) => {
   logger.error('Initial connection failed', e);
   process.exit(1);

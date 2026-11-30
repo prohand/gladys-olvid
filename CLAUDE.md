@@ -45,6 +45,7 @@ src/olvid/attachments.js attachments handling
 src/olvid/identifiers.js contact key helpers (shortened in logs)
 src/messaging.js         incoming message -> link code or Gladys message; contact languages
 src/actions.js           Configuration screen buttons (invitation link, link account...)
+src/hostApi.js           while not connected to Gladys: probes the host API, logs the cause (firewall...)
 src/i18n.js, src/text.js channel texts in the contact's language, truncation
 ```
 
