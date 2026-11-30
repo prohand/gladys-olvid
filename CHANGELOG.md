@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- Docs: troubleshooting entry for a host firewall that blocks the integration from reaching Gladys (`connect ETIMEDOUT` on `172.30.0.1`).
+
 ## [1.4.4] - 2026-11-30
 
 - New cover with the official Olvid logo, provided by the Olvid team.
