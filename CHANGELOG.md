@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.5] - 2026-11-30
+
 - When Gladys cannot be reached, the integration now tests the path itself and says why in its logs: a firewall on the Gladys host dropping the traffic of the integrations' Docker network (with the rule to add), or Gladys not listening. The documentation has the matching troubleshooting entry.
 
 ## [1.4.4] - 2026-11-30
@@ -147,7 +149,8 @@ First public release.
 - Create the daemon volumes writable before starting the container
 - Give the daemon a temporary folder it is allowed to execute from
 
-[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.4.4...HEAD
+[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.4.5...HEAD
+[1.4.5]: https://github.com/prohand/gladys-olvid/compare/v1.4.4...v1.4.5
 [1.4.4]: https://github.com/prohand/gladys-olvid/compare/v1.4.3...v1.4.4
 [1.4.3]: https://github.com/prohand/gladys-olvid/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/prohand/gladys-olvid/compare/v1.4.1...v1.4.2
