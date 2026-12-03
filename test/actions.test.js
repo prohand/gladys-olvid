@@ -20,6 +20,9 @@ const daemon = {
   ],
   acceptPendingInvitations: async () => ['John'],
   submitSas: async () => ({ id: 3, displayName: 'John' }),
+  assertConnected: () => {},
+  setProfilePhoto: async () => {},
+  removeProfilePhoto: async () => {},
 };
 
 test('every action answers in every language of Gladys', async () => {
@@ -38,4 +41,51 @@ test('the invitations list gives the code to type, in each language', async () =
   assert.match(message.en, /^#3 John — waiting — code to type in Olvid: 1234\n#4 Jane — sent$/);
   assert.match(message.de, /in Olvid einzugebender Code: 1234/);
   assert.match(message.es, /código que debe introducir en Olvid: 1234/);
+});
+
+test('the photo action downloads the image and hands it to the daemon', async () => {
+  const set = [];
+  const photo = { payload: new Uint8Array([0xff, 0xd8, 0xff]), extension: 'jpg' };
+  const actions = buildActions({
+    daemon: { ...daemon, setProfilePhoto: async (given) => set.push(given) },
+    downloadPhoto: async (url) => {
+      assert.equal(url, 'https://example.org/gladys.jpg');
+      return photo;
+    },
+  });
+
+  const message = await actions.profile_photo({ photo_url: ' https://example.org/gladys.jpg ' });
+
+  assert.deepEqual(set, [photo]);
+  assert.match(message.fr, /Photo mise à jour/);
+});
+
+test('the photo action with an empty address removes the photo', async () => {
+  let removed = false;
+  const actions = buildActions({
+    daemon: { ...daemon, removeProfilePhoto: async () => (removed = true) },
+    downloadPhoto: async () => assert.fail('nothing to download'),
+  });
+
+  const message = await actions.profile_photo({ photo_url: '' });
+
+  assert.equal(removed, true);
+  assert.match(message.en, /Photo removed/);
+});
+
+test('the photo action downloads nothing while the daemon is unreachable', async () => {
+  const actions = buildActions({
+    daemon: {
+      ...daemon,
+      assertConnected: () => {
+        throw new Error('not connected to the Olvid daemon');
+      },
+    },
+    downloadPhoto: async () => assert.fail('nothing to download'),
+  });
+
+  await assert.rejects(
+    actions.profile_photo({ photo_url: 'https://example.org/gladys.jpg' }),
+    /not connected/,
+  );
 });

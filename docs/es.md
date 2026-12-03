@@ -57,7 +57,17 @@ Después puede ajustar, si lo desea:
 | Campo             | Valor                                                   |
 | ----------------- | ------------------------------------------------------- |
 | Nombre / apellido | el nombre mostrado a sus contactos («Gladys Assistant») |
-| Número del perfil | `0` (Gladys toma el primer perfil, o crea uno)          |
+
+Un cambio de nombre se aplica enseguida al perfil de Olvid: sus contactos ven el
+nuevo.
+
+Para dar una **foto de perfil** a Gladys, use el botón **Cambiar la foto del
+perfil**: pegue la dirección (`https://…`) de una imagen JPEG o PNG de 5 MB como
+máximo. Gladys la descarga y la pone en su perfil de Olvid. Deje la dirección
+vacía para quitar la foto.
+
+La última sección de la página, **Solo para mi propio daemon**, se queda vacía
+cuando Gladys gestiona el daemon.
 
 > Su **identidad de Olvid** (perfil, contactos, mensajes) se encuentra en el
 > volumen del contenedor del daemon, gestionado por Gladys junto con los datos
@@ -126,12 +136,17 @@ conversación individual.
 
 Si **ya** ejecuta un daemon de Olvid — porque lo usa para otros bots, o porque
 quiere controlar su versión y sus copias de seguridad —, cambie el campo
-**Daemon de Olvid** a «Mi propio daemon» y rellene:
+**Daemon de Olvid** a «Mi propio daemon» y rellene la última sección de la
+página, **Solo para mi propio daemon**:
 
-| Campo                   | Valor                                       |
-| ----------------------- | ------------------------------------------- |
-| URL del daemon de Olvid | `http://olvid-daemon:50051`                 |
-| Clave de cliente admin  | el valor de `OLVID_ADMIN_CLIENT_KEY_GLADYS` |
+| Campo                   | Valor                                                                |
+| ----------------------- | -------------------------------------------------------------------- |
+| URL del daemon de Olvid | `http://olvid-daemon:50051`                                          |
+| Clave de cliente admin  | el valor de `OLVID_ADMIN_CLIENT_KEY_GLADYS`                          |
+| Número del perfil       | `0` (Gladys toma el primer perfil, o crea uno) o el que se va a usar |
+
+En su propio daemon, un perfil existente conserva su nombre: Gladys solo lo
+renombra si cambia el nombre o el apellido en el formulario.
 
 Gladys detiene entonces el daemon que gestionaba, para que nunca se ejecuten dos
 clientes de Olvid en paralelo. El daemon debe ser accesible desde el contenedor

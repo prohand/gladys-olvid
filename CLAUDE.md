@@ -42,6 +42,7 @@ src/config.js            daemon mode (managed / own), internal keys, requiresRec
 src/olvid/container.js   the managed daemon sub-container: start/stop/watch, admin key, volumes
 src/olvid/daemon.js      OlvidDaemon: gRPC session, reconnection backoff, send/receive, settings
 src/olvid/attachments.js attachments handling
+src/olvid/photo.js       profile photo download (URL -> JPEG/PNG, bounded size and time)
 src/olvid/identifiers.js contact key helpers (shortened in logs)
 src/messaging.js         incoming message -> link code or Gladys message; contact languages
 src/actions.js           Configuration screen buttons (invitation link, link account...)
@@ -74,6 +75,10 @@ src/i18n.js, src/text.js channel texts in the contact's language, truncation
   forever. Admin and key-checking clients are stopped once provisioning is done.
 - **A Gladys reconnection keeps an open Olvid session** (`shouldRestartSession`): it is
   only restarted when it is down or a session setting changed.
+- **The profile name follows the form** (`syncProfileName`): always on the managed daemon, only
+  after a change of the form on someone's own daemon (an existing profile keeps its name). The
+  photo comes from a URL (no file field in Gladys) and transits through `/data/tmp`, since
+  `@olvid/bot-node` only uploads from a file.
 - **Unlinked contacts are rate-limited** (`createLinkAttemptLimiter`, 5 messages / 15 min,
   then silence): invitations are accepted automatically by default.
 - User-facing text is `{ en, fr, de, es }` (channel replies: the linked user's language,

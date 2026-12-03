@@ -56,10 +56,20 @@ Namen des Profils.
 
 Anschließend kannst du bei Bedarf Folgendes anpassen:
 
-| Feld               | Wert                                                               |
-| ------------------ | ------------------------------------------------------------------ |
-| Vor- / Nachname    | der Name, der deinen Kontakten angezeigt wird („Gladys Assistant“) |
-| Nummer des Profils | `0` (Gladys nimmt das erste Profil oder erstellt eines)            |
+| Feld            | Wert                                                               |
+| --------------- | ------------------------------------------------------------------ |
+| Vor- / Nachname | der Name, der deinen Kontakten angezeigt wird („Gladys Assistant“) |
+
+Eine Namensänderung wird sofort auf das Olvid-Profil übertragen: Deine Kontakte
+sehen den neuen Namen.
+
+Um Gladys ein **Profilfoto** zu geben, nutze die Schaltfläche **Profilfoto
+festlegen**: Füge die Adresse (`https://…`) eines JPEG- oder PNG-Bildes von
+höchstens 5 MB ein. Gladys lädt es herunter und setzt es in ihrem Olvid-Profil.
+Lass die Adresse leer, um das Foto zu entfernen.
+
+Der letzte Abschnitt der Seite, **Nur für meinen eigenen Daemon**, bleibt leer,
+wenn Gladys den Daemon verwaltet.
 
 > Deine **Olvid-Identität** (Profil, Kontakte, Nachrichten) liegt im Volume des
 > Daemon-Containers, das Gladys zusammen mit den Daten der Integration
@@ -128,12 +138,17 @@ sinnvoll ist.
 Wenn du **bereits** einen Olvid-Daemon betreibst — weil du ihn für andere Bots
 nutzt oder weil du seine Version und seine Sicherungen selbst kontrollieren
 möchtest —, stelle das Feld **Olvid-Daemon** auf „Mein eigener Daemon“ um
-und fülle dann Folgendes aus:
+und fülle dann den letzten Abschnitt der Seite aus, **Nur für meinen eigenen
+Daemon**:
 
-| Feld                   | Wert                                         |
-| ---------------------- | -------------------------------------------- |
-| URL des Olvid-Daemons  | `http://olvid-daemon:50051`                  |
-| Admin-Client-Schlüssel | der Wert von `OLVID_ADMIN_CLIENT_KEY_GLADYS` |
+| Feld                   | Wert                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| URL des Olvid-Daemons  | `http://olvid-daemon:50051`                                                     |
+| Admin-Client-Schlüssel | der Wert von `OLVID_ADMIN_CLIENT_KEY_GLADYS`                                    |
+| Nummer des Profils     | `0` (Gladys nimmt das erste Profil oder erstellt eines) oder das zu verwendende |
+
+Auf deinem eigenen Daemon behält ein bestehendes Profil seinen Namen: Gladys
+benennt es nur um, wenn du Vor- oder Nachname im Formular änderst.
 
 Gladys stoppt dann den Daemon, den sie verwaltet hat, damit nie zwei
 Olvid-Clients parallel laufen. Der Daemon muss vom Container der Integration

@@ -21,10 +21,14 @@
 // bytes identifier (see identifiers.js), never through the daemon-local row id.
 // -----------------------------------------------------------------------------
 
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { create } from '@bufbuild/protobuf';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { OlvidAdminClient, OlvidClient, datatypes } from '@olvid/bot-node';
 
+import { isManagedDaemon } from '../config.js';
 import { decodeImageAttachment } from './attachments.js';
 import { encodeContactKey, shortenContactKey } from './identifiers.js';
 import { splitOutgoing } from '../text.js';
@@ -55,6 +59,10 @@ const GRPC_UNAVAILABLE = 14;
 export const RPC_TIMEOUT_MS = 15_000;
 // An image is uploaded in 1 MB chunks over the same connection: more room.
 const ATTACHMENT_TIMEOUT_MS = 60_000;
+
+// @olvid/bot-node only uploads a profile photo from a file: it goes through
+// this folder, under /data — the one writable place of the integration.
+const PHOTO_DIR = '/data/tmp';
 
 // An unknown contact used to rebuild the whole contact cache on EVERY message
 // addressed to it: a Gladys link to a contact since deleted in Olvid cost a
@@ -96,6 +104,7 @@ export class OlvidDaemon {
    * @param {Function} [options.createClient] - Builds an identity-scoped client (seam for the tests).
    * @param {Function} [options.createAdminClient] - Builds an admin client (seam for the tests).
    * @param {number} [options.rpcTimeoutMs] - Longest wait for one answer of the daemon.
+   * @param {string} [options.photoDir] - Writable folder the profile photo transits through.
    * @param {Function} [options.now] - Clock, injectable for the tests.
    * @example
    * const daemon = new OlvidDaemon({ onIncomingMessage, onConnectionChange, saveClientKey });
@@ -107,6 +116,7 @@ export class OlvidDaemon {
     createClient = (options) => new OlvidClient(options),
     createAdminClient = (options) => new OlvidAdminClient(options),
     rpcTimeoutMs = RPC_TIMEOUT_MS,
+    photoDir = PHOTO_DIR,
     now = Date.now,
   }) {
     this.onIncomingMessage = onIncomingMessage;
@@ -115,11 +125,15 @@ export class OlvidDaemon {
     this.createClient = createClient;
     this.createAdminClient = createAdminClient;
     this.rpcTimeoutMs = rpcTimeoutMs;
+    this.photoDir = photoDir;
     this.now = now;
 
     this.config = null;
     this.client = null;
     this.identity = null;
+    // The profile name changed in the Configuration screen while no session
+    // was open: applied by the next connection (see syncProfileName).
+    this.profileNamePending = false;
 
     // Contact caches: Gladys contact id <-> daemon-local contact id.
     this.contactIdByKey = new Map();
@@ -172,6 +186,15 @@ export class OlvidDaemon {
       return;
     }
     this.stopping = false;
+    // A restart can carry a new profile name along with the new address: it
+    // is applied once connected, like a change made while the session is open.
+    if (
+      this.config &&
+      (this.config.profile_first_name !== config.profile_first_name ||
+        this.config.profile_last_name !== config.profile_last_name)
+    ) {
+      this.profileNamePending = true;
+    }
     // Own copy: the session stores the client key it mints in there, and the
     // caller's configuration object is not ours to mutate.
     this.config = { ...config };
@@ -317,6 +340,7 @@ export class OlvidDaemon {
 
     this.watchClientStop(client);
     await this.applyIdentitySettings();
+    await this.applyProfileNameOnConnect();
     await this.refreshContacts();
     this.subscribe();
     this.startHealthChecks();
@@ -557,6 +581,10 @@ export class OlvidDaemon {
    * await daemon.updateSettings(config);
    */
   async updateSettings(config) {
+    const nameChanged =
+      this.config !== null &&
+      (this.config.profile_first_name !== config.profile_first_name ||
+        this.config.profile_last_name !== config.profile_last_name);
     this.config = {
       ...config,
       // Never lose the key we minted: it is stored asynchronously in Gladys.
@@ -568,9 +596,111 @@ export class OlvidDaemon {
       daemon_url: config.daemon_url || this.config?.daemon_url || '',
       admin_client_key: config.admin_client_key || this.config?.admin_client_key || '',
     };
-    if (this.client) {
-      await this.applyIdentitySettings();
+    if (!this.client) {
+      this.profileNamePending ||= nameChanged;
+      return;
     }
+    await this.applyIdentitySettings();
+    if (nameChanged) {
+      await this.syncProfileName();
+    }
+  }
+
+  /**
+   * @description Bring the name of the Olvid profile in line with the
+   * Configuration screen when a session opens. Always for the managed daemon:
+   * its profile is Gladys's own, created from that very form. On someone's own
+   * daemon, only after a change of the form: the profile may predate the
+   * integration, and its name must not be replaced by the defaults of the form
+   * on the first connection. A failure there leaves the session open: the
+   * name is cosmetic.
+   * @returns {Promise<void>} Resolves once done; never rejects.
+   * @example
+   * await this.applyProfileNameOnConnect();
+   */
+  async applyProfileNameOnConnect() {
+    if (!isManagedDaemon(this.config) && !this.profileNamePending) {
+      return;
+    }
+    try {
+      await this.syncProfileName();
+      this.profileNamePending = false;
+    } catch (e) {
+      logger.warn(`Updating the name of the Olvid profile failed: ${describeOlvidError(e)}`);
+    }
+  }
+
+  /**
+   * @description Give the Olvid profile the first and last name of the
+   * Configuration screen — the name its contacts see. Its other details
+   * (company, position) are kept.
+   * @returns {Promise<boolean>} True when the profile was renamed.
+   * @example
+   * await daemon.syncProfileName();
+   */
+  async syncProfileName() {
+    this.assertConnected();
+    const client = this.client;
+    const identity = await this.rpc(client.identityGet(), 'profile');
+    // A profile tied to a company directory takes its name from there.
+    if (identity.keycloakManaged) {
+      return false;
+    }
+    const details = identity.details ?? {};
+    const firstName = this.config.profile_first_name;
+    const lastName = this.config.profile_last_name;
+    if ((details.firstName ?? '') === firstName && (details.lastName ?? '') === lastName) {
+      return false;
+    }
+    const newDetails = create(datatypes.IdentityDetailsSchema, {
+      ...(details.company ? { company: details.company } : {}),
+      ...(details.position ? { position: details.position } : {}),
+      firstName,
+      lastName,
+    });
+    await this.rpc(client.identityUpdateDetails({ newDetails }), 'profile name update');
+    logger.info(`Olvid profile renamed to "${firstName} ${lastName}"`);
+    if (this.client === client) {
+      this.identity = await this.rpc(client.identityGet(), 'profile');
+    }
+    return true;
+  }
+
+  /**
+   * @description Set the photo of the Olvid profile, the one its contacts see.
+   * @param {{ payload: Uint8Array, extension: string }} photo - A JPEG or PNG image.
+   * @returns {Promise<void>} Resolves once the daemon stored it.
+   * @example
+   * await daemon.setProfilePhoto(await downloadProfilePhoto(url));
+   */
+  async setProfilePhoto({ payload, extension }) {
+    this.assertConnected();
+    const client = this.client;
+    await mkdir(this.photoDir, { recursive: true });
+    const filePath = join(this.photoDir, `profile-photo.${extension}`);
+    try {
+      await writeFile(filePath, payload);
+      await this.rpc(
+        client.identitySetPhoto({ filePath }),
+        'profile photo upload',
+        Math.max(this.rpcTimeoutMs, ATTACHMENT_TIMEOUT_MS),
+      );
+    } finally {
+      await rm(filePath, { force: true });
+    }
+    logger.info('Olvid profile photo updated');
+  }
+
+  /**
+   * @description Remove the photo of the Olvid profile.
+   * @returns {Promise<void>} Resolves once the daemon removed it.
+   * @example
+   * await daemon.removeProfilePhoto();
+   */
+  async removeProfilePhoto() {
+    this.assertConnected();
+    await this.rpc(this.client.identityRemovePhoto(), 'profile photo removal');
+    logger.info('Olvid profile photo removed');
   }
 
   // --- Contacts --------------------------------------------------------------
