@@ -54,7 +54,17 @@ You can then adjust, if you want to:
 | Field             | Value                                                |
 | ----------------- | ---------------------------------------------------- |
 | First / last name | the name shown to your contacts ("Gladys Assistant") |
-| Profile number    | `0` (Gladys takes the first profile, or creates one) |
+
+A change of the name is applied to the Olvid profile right away: your contacts
+see the new one.
+
+To give Gladys a **profile photo**, use the **Set the profile photo** button:
+paste the address (`https://…`) of a JPEG or PNG image of 5 MB at most. Gladys
+downloads it and sets it on its Olvid profile. Leave the address empty to remove
+the photo.
+
+The last section of the page, **My own daemon only**, stays empty when Gladys
+manages the daemon.
 
 > Your **Olvid identity** (profile, contacts, messages) lives in the volume of
 > the daemon container, managed by Gladys along with the integration data.
@@ -116,12 +126,17 @@ the authority of the linked user, which only makes sense one-to-one.
 
 If you **already** run an Olvid daemon — because you use it for other bots, or
 because you want to control its version and its backups — switch the **Olvid
-daemon** field to "My own daemon", then fill in:
+daemon** field to "My own daemon", then fill in the last section of the page,
+**My own daemon only**:
 
-| Field            | Value                                        |
-| ---------------- | -------------------------------------------- |
-| Olvid daemon URL | `http://olvid-daemon:50051`                  |
-| Admin client key | the value of `OLVID_ADMIN_CLIENT_KEY_GLADYS` |
+| Field            | Value                                                                  |
+| ---------------- | ---------------------------------------------------------------------- |
+| Olvid daemon URL | `http://olvid-daemon:50051`                                            |
+| Admin client key | the value of `OLVID_ADMIN_CLIENT_KEY_GLADYS`                           |
+| Profile number   | `0` (Gladys takes the first profile, or creates one) or the one to use |
+
+On your own daemon, the name of an existing profile is kept: Gladys only renames
+it when you change the first or last name in the form.
 
 Gladys then stops the daemon it managed, so two Olvid clients never run in
 parallel. The daemon must be reachable from the integration container: share a

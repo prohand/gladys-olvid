@@ -6,6 +6,7 @@
 // identifiers, notification subscriptions returning a cancel function), so the
 // provisioning, caching and routing logic can be tested without a daemon.
 // -----------------------------------------------------------------------------
+import { readFile } from 'node:fs/promises';
 
 /**
  * @description Build a fake daemon and the two client factories to inject.
@@ -51,6 +52,9 @@ export function createFakeOlvid({
     clientKey: null,
     // Set to a promise to hold the admin authentication (a daemon still booting).
     adminAuthGate: null,
+    // Profile renames and photo uploads, in order.
+    detailsUpdates: [],
+    photo: null,
   };
 
   const iterate = async function* (items) {
@@ -77,6 +81,19 @@ export function createFakeOlvid({
     async identityGet() {
       const key = state.clientKeys.find((k) => k.key === state.clientKey);
       return (key && state.identities.find((i) => i.id === key.identityId)) ?? state.identities[0];
+    },
+    async identityUpdateDetails({ newDetails }) {
+      const identity = await client.identityGet();
+      identity.details = newDetails;
+      identity.displayName = [newDetails.firstName, newDetails.lastName].filter(Boolean).join(' ');
+      state.detailsUpdates.push(newDetails);
+    },
+    async identitySetPhoto({ filePath }) {
+      // The real client streams the file: it must still be there.
+      state.photo = { filePath, payload: new Uint8Array(await readFile(filePath)) };
+    },
+    async identityRemovePhoto() {
+      state.photo = null;
     },
     async identityGetInvitationLink() {
       return 'https://invitation.olvid.io/#AAAA';

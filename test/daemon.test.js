@@ -342,7 +342,8 @@ test('describeStatus reports what the Configuration screen shows', async () => {
     discussions: [john.discussion],
   });
   const { daemon } = build(olvid);
-  await daemon.start(config());
+  // An own daemon: its profile keeps the name it already has.
+  await daemon.start(config({ daemon_mode: 'external' }));
 
   assert.deepEqual(await daemon.describeStatus(), {
     version: '2.0.1',
@@ -512,7 +513,9 @@ test('a stored client key of another profile is not reused', async () => {
   });
   const { daemon, savedKeys } = build(olvid);
 
-  await daemon.start(config({ identity_id: 2, client_key: 'key-of-profile-1' }));
+  await daemon.start(
+    config({ daemon_mode: 'external', identity_id: 2, client_key: 'key-of-profile-1' }),
+  );
 
   assert.equal(daemon.identity.displayName, 'New');
   assert.deepEqual(savedKeys, ['key-gladys-assistant-2']);
@@ -681,5 +684,122 @@ test('withTimeout passes an answer through and rejects a silence', async () => {
       assert.match(error.message, /\(ping\)/);
       return true;
     },
+  );
+});
+
+// --- Profile name and photo ---------------------------------------------------
+
+test('the managed daemon profile takes the name of the Configuration screen', async () => {
+  const olvid = createFakeOlvid({
+    identities: [
+      {
+        id: 1n,
+        displayName: 'Gladys Assistant',
+        details: { firstName: 'Gladys', lastName: 'Assistant', company: 'Home' },
+      },
+    ],
+  });
+  const { daemon } = build(olvid);
+
+  await daemon.start(config({ profile_first_name: 'Maison', profile_last_name: 'Dupont' }));
+
+  assert.equal(olvid.state.detailsUpdates.length, 1);
+  assert.equal(olvid.state.identities[0].displayName, 'Maison Dupont');
+  assert.equal(olvid.state.identities[0].details.company, 'Home', 'other details are kept');
+  assert.equal(daemon.identity.displayName, 'Maison Dupont');
+
+  // Already in line: nothing to send on the next connection.
+  await daemon.start(config({ profile_first_name: 'Maison', profile_last_name: 'Dupont' }));
+  assert.equal(olvid.state.detailsUpdates.length, 1);
+
+  await daemon.stop();
+});
+
+test('the profile of an own daemon is only renamed after a change of the form', async () => {
+  const olvid = createFakeOlvid({
+    identities: [
+      { id: 1n, displayName: 'Ma Maison', details: { firstName: 'Ma', lastName: 'Maison' } },
+    ],
+  });
+  const { daemon } = build(olvid);
+
+  // Its profile predates the integration: the defaults of the form must not
+  // replace its name on the first connection.
+  await daemon.start(config({ daemon_mode: 'external' }));
+  assert.equal(olvid.state.detailsUpdates.length, 0);
+  assert.equal(olvid.state.identities[0].displayName, 'Ma Maison');
+
+  await daemon.updateSettings(config({ daemon_mode: 'external', profile_first_name: 'Maison' }));
+
+  assert.equal(olvid.state.identities[0].displayName, 'Maison Assistant');
+
+  await daemon.stop();
+});
+
+test('a name changed while the session is down is applied once it is back', async () => {
+  const olvid = createFakeOlvid({
+    identities: [
+      { id: 1n, displayName: 'Ma Maison', details: { firstName: 'Ma', lastName: 'Maison' } },
+    ],
+  });
+  const { daemon } = build(olvid);
+  await daemon.start(config({ daemon_mode: 'external' }));
+  daemon.teardownSession();
+
+  await daemon.updateSettings(config({ daemon_mode: 'external', profile_first_name: 'Maison' }));
+  assert.equal(olvid.state.detailsUpdates.length, 0);
+
+  await daemon.connectWithRetry();
+
+  assert.equal(olvid.state.identities[0].displayName, 'Maison Assistant');
+  assert.equal(daemon.profileNamePending, false);
+
+  await daemon.stop();
+});
+
+test('a failed rename leaves the session open', async () => {
+  const olvid = createFakeOlvid({
+    identities: [{ id: 1n, displayName: 'Old', details: { firstName: 'Old' } }],
+  });
+  olvid.client.identityUpdateDetails = async () => {
+    throw new Error('[permission_denied] nope');
+  };
+  const { daemon, statuses } = build(olvid);
+
+  await daemon.start(config());
+
+  assert.equal(daemon.connected, true);
+  assert.deepEqual(statuses, [{ connected: true, message: undefined }]);
+
+  await daemon.stop();
+});
+
+test('the profile photo goes through a temporary file, removed afterwards', async () => {
+  const { mkdtemp, readdir } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const photoDir = join(await mkdtemp(join(tmpdir(), 'olvid-photo-')), 'tmp');
+  const olvid = createFakeOlvid();
+  const { daemon } = build(olvid, { photoDir });
+  await daemon.start(config());
+  const payload = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7]);
+
+  await daemon.setProfilePhoto({ payload, extension: 'png' });
+
+  assert.deepEqual(olvid.state.photo.payload, payload);
+  assert.equal(olvid.state.photo.filePath, join(photoDir, 'profile-photo.png'));
+  assert.deepEqual(await readdir(photoDir), [], 'the temporary file is removed');
+
+  await daemon.removeProfilePhoto();
+  assert.equal(olvid.state.photo, null);
+
+  await daemon.stop();
+});
+
+test('no photo can be set without a session', async () => {
+  const { daemon } = build(createFakeOlvid());
+  await assert.rejects(
+    daemon.setProfilePhoto({ payload: new Uint8Array([1]), extension: 'jpg' }),
+    /not connected/,
   );
 });

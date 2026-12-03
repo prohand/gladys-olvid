@@ -80,10 +80,10 @@
         "es": "Daemon de Olvid"
       },
       "description": {
-        "en": "Managed by Gladys: the daemon runs in a container Gladys starts, keeps up and secures with a generated key — leave the two fields below empty. Pick your own daemon only if you already run one, then fill them in.",
-        "fr": "Géré par Gladys : le démon tourne dans un conteneur que Gladys démarre, maintient et sécurise avec une clé générée — laissez les deux champs ci-dessous vides. Ne choisissez votre propre démon que si vous en faites déjà tourner un, puis renseignez-les.",
-        "de": "Von Gladys verwaltet: Der Daemon läuft in einem Container, den Gladys startet, am Laufen hält und mit einem erzeugten Schlüssel absichert — lass die beiden Felder unten leer. Wähle deinen eigenen Daemon nur, wenn du bereits einen betreibst, und fülle sie dann aus.",
-        "es": "Gestionado por Gladys: el daemon se ejecuta en un contenedor que Gladys inicia, mantiene en marcha y protege con una clave generada — deje vacíos los dos campos de abajo. Elija su propio daemon solo si ya ejecuta uno y, en ese caso, rellénelos."
+        "en": "Managed by Gladys: the daemon runs in a container Gladys starts, keeps up and secures with a generated key — nothing else to fill in. Pick your own daemon only if you already run one, then fill in the last section of this page.",
+        "fr": "Géré par Gladys : le démon tourne dans un conteneur que Gladys démarre, maintient et sécurise avec une clé générée — rien d'autre à renseigner. Ne choisissez votre propre démon que si vous en faites déjà tourner un, puis remplissez la dernière section de cette page.",
+        "de": "Von Gladys verwaltet: Der Daemon läuft in einem Container, den Gladys startet, am Laufen hält und mit einem erzeugten Schlüssel absichert — sonst ist nichts auszufüllen. Wähle deinen eigenen Daemon nur, wenn du bereits einen betreibst, und fülle dann den letzten Abschnitt dieser Seite aus.",
+        "es": "Gestionado por Gladys: el daemon se ejecuta en un contenedor que Gladys inicia, mantiene en marcha y protege con una clave generada — no hay nada más que rellenar. Elija su propio daemon solo si ya ejecuta uno y, en ese caso, rellene la última sección de esta página."
       },
       "required": false,
       "default": "managed",
@@ -109,66 +109,6 @@
       ]
     },
     {
-      "key": "daemon_url",
-      "type": "string",
-      "label": {
-        "en": "Olvid daemon URL",
-        "fr": "URL du démon Olvid",
-        "de": "URL des Olvid-Daemons",
-        "es": "URL del daemon de Olvid"
-      },
-      "description": {
-        "en": "Your own daemon only: gRPC endpoint, reachable from this container. http:// for plaintext, https:// when the daemon serves TLS.",
-        "fr": "Uniquement pour votre propre démon : point d'accès gRPC, joignable depuis ce conteneur. http:// en clair, https:// si le démon expose du TLS.",
-        "de": "Nur für deinen eigenen Daemon: gRPC-Endpunkt, von diesem Container aus erreichbar. http:// unverschlüsselt, https://, wenn der Daemon TLS anbietet.",
-        "es": "Solo para su propio daemon: punto de acceso gRPC, accesible desde este contenedor. http:// sin cifrar, https:// si el daemon ofrece TLS."
-      },
-      "required": false,
-      "placeholder": {
-        "en": "http://olvid-daemon:50051",
-        "fr": "http://olvid-daemon:50051",
-        "de": "http://olvid-daemon:50051",
-        "es": "http://olvid-daemon:50051"
-      }
-    },
-    {
-      "key": "admin_client_key",
-      "type": "secret",
-      "label": {
-        "en": "Admin client key",
-        "fr": "Clé client admin",
-        "de": "Admin-Client-Schlüssel",
-        "es": "Clave de cliente admin"
-      },
-      "description": {
-        "en": "Your own daemon only: its OLVID_ADMIN_CLIENT_KEY_* value. Gladys uses it once to pick its profile and mint its own key.",
-        "fr": "Uniquement pour votre propre démon : sa valeur OLVID_ADMIN_CLIENT_KEY_*. Gladys s'en sert pour choisir son profil et créer sa propre clé.",
-        "de": "Nur für deinen eigenen Daemon: sein Wert OLVID_ADMIN_CLIENT_KEY_*. Gladys verwendet ihn einmalig, um das Profil auszuwählen und einen eigenen Schlüssel zu erstellen.",
-        "es": "Solo para su propio daemon: su valor OLVID_ADMIN_CLIENT_KEY_*. Gladys la usa una sola vez para elegir su perfil y crear su propia clave."
-      },
-      "required": false
-    },
-    {
-      "key": "identity_id",
-      "type": "number",
-      "label": {
-        "en": "Olvid profile number",
-        "fr": "Numéro du profil Olvid",
-        "de": "Nummer des Olvid-Profils",
-        "es": "Número del perfil de Olvid"
-      },
-      "description": {
-        "en": "Which profile of the daemon to use. Leave 0 to take the first one, and create one when the daemon is empty.",
-        "fr": "Profil du démon à utiliser. Laissez 0 pour prendre le premier, et en créer un si le démon est vide.",
-        "de": "Zu verwendendes Profil des Daemons. Lass 0, um das erste zu nehmen bzw. eines zu erstellen, wenn der Daemon leer ist.",
-        "es": "Perfil del daemon que se va a usar. Deje 0 para tomar el primero, y crear uno si el daemon está vacío."
-      },
-      "required": false,
-      "default": 0,
-      "min": 0,
-      "max": 1000
-    },
-    {
       "key": "profile_first_name",
       "type": "string",
       "label": {
@@ -178,10 +118,10 @@
         "es": "Nombre del perfil"
       },
       "description": {
-        "en": "Name shown to your contacts, used when Gladys creates the Olvid profile.",
-        "fr": "Nom affiché à vos contacts, utilisé quand Gladys crée le profil Olvid.",
-        "de": "Name, der deinen Kontakten angezeigt wird; wird verwendet, wenn Gladys das Olvid-Profil erstellt.",
-        "es": "Nombre mostrado a sus contactos, utilizado cuando Gladys crea el perfil de Olvid."
+        "en": "Name your Olvid contacts see for Gladys. A change is applied to the Olvid profile right away.",
+        "fr": "Nom sous lequel vos contacts Olvid voient Gladys. Une modification est appliquée tout de suite au profil Olvid.",
+        "de": "Name, unter dem deine Olvid-Kontakte Gladys sehen. Eine Änderung wird sofort auf das Olvid-Profil übertragen.",
+        "es": "Nombre con el que sus contactos de Olvid ven a Gladys. Un cambio se aplica enseguida al perfil de Olvid."
       },
       "required": false,
       "default": "Gladys"
@@ -235,6 +175,82 @@
       "default": 30,
       "min": 0,
       "max": 3650
+    },
+    {
+      "key": "own_daemon",
+      "type": "section",
+      "label": {
+        "en": "My own daemon only",
+        "fr": "Uniquement pour mon propre démon",
+        "de": "Nur für meinen eigenen Daemon",
+        "es": "Solo para mi propio daemon"
+      },
+      "description": {
+        "en": "Leave these fields empty when Gladys manages the daemon: they are only read in “My own daemon” mode.",
+        "fr": "Laissez ces champs vides quand Gladys gère le démon : ils ne servent qu'en mode « Mon propre démon ».",
+        "de": "Lass diese Felder leer, wenn Gladys den Daemon verwaltet: Sie werden nur im Modus „Mein eigener Daemon“ gelesen.",
+        "es": "Deje estos campos vacíos cuando Gladys gestiona el daemon: solo se usan en el modo «Mi propio daemon»."
+      }
+    },
+    {
+      "key": "daemon_url",
+      "type": "string",
+      "label": {
+        "en": "Olvid daemon URL",
+        "fr": "URL du démon Olvid",
+        "de": "URL des Olvid-Daemons",
+        "es": "URL del daemon de Olvid"
+      },
+      "description": {
+        "en": "Your own daemon only: gRPC endpoint, reachable from this container. http:// for plaintext, https:// when the daemon serves TLS.",
+        "fr": "Uniquement pour votre propre démon : point d'accès gRPC, joignable depuis ce conteneur. http:// en clair, https:// si le démon expose du TLS.",
+        "de": "Nur für deinen eigenen Daemon: gRPC-Endpunkt, von diesem Container aus erreichbar. http:// unverschlüsselt, https://, wenn der Daemon TLS anbietet.",
+        "es": "Solo para su propio daemon: punto de acceso gRPC, accesible desde este contenedor. http:// sin cifrar, https:// si el daemon ofrece TLS."
+      },
+      "required": false,
+      "placeholder": {
+        "en": "http://olvid-daemon:50051",
+        "fr": "http://olvid-daemon:50051",
+        "de": "http://olvid-daemon:50051",
+        "es": "http://olvid-daemon:50051"
+      }
+    },
+    {
+      "key": "admin_client_key",
+      "type": "secret",
+      "label": {
+        "en": "Admin client key",
+        "fr": "Clé client admin",
+        "de": "Admin-Client-Schlüssel",
+        "es": "Clave de cliente admin"
+      },
+      "description": {
+        "en": "Your own daemon only: its OLVID_ADMIN_CLIENT_KEY_* value. Gladys uses it once to pick its profile and mint its own key.",
+        "fr": "Uniquement pour votre propre démon : sa valeur OLVID_ADMIN_CLIENT_KEY_*. Gladys s'en sert pour choisir son profil et créer sa propre clé.",
+        "de": "Nur für deinen eigenen Daemon: sein Wert OLVID_ADMIN_CLIENT_KEY_*. Gladys verwendet ihn einmalig, um das Profil auszuwählen und einen eigenen Schlüssel zu erstellen.",
+        "es": "Solo para su propio daemon: su valor OLVID_ADMIN_CLIENT_KEY_*. Gladys la usa una sola vez para elegir su perfil y crear su propia clave."
+      },
+      "required": false
+    },
+    {
+      "key": "identity_id",
+      "type": "number",
+      "label": {
+        "en": "Olvid profile number",
+        "fr": "Numéro du profil Olvid",
+        "de": "Nummer des Olvid-Profils",
+        "es": "Número del perfil de Olvid"
+      },
+      "description": {
+        "en": "Your own daemon only: which of its profiles to use. Leave 0 to take the first one, and create one when the daemon is empty.",
+        "fr": "Uniquement pour votre propre démon : le profil à utiliser. Laissez 0 pour prendre le premier, et en créer un si le démon est vide.",
+        "de": "Nur für deinen eigenen Daemon: das zu verwendende Profil. Lass 0, um das erste zu nehmen bzw. eines zu erstellen, wenn der Daemon leer ist.",
+        "es": "Solo para su propio daemon: el perfil que se va a usar. Deje 0 para tomar el primero, y crear uno si el daemon está vacío."
+      },
+      "required": false,
+      "default": 0,
+      "min": 0,
+      "max": 1000
     }
   ],
   "actions": [
@@ -353,6 +369,41 @@
           "required": false,
           "default": 0,
           "min": 0
+        }
+      ]
+    },
+    {
+      "key": "profile_photo",
+      "label": {
+        "en": "Set the profile photo",
+        "fr": "Changer la photo du profil",
+        "de": "Profilfoto festlegen",
+        "es": "Cambiar la foto del perfil"
+      },
+      "description": {
+        "en": "The photo your Olvid contacts see for Gladys: the address of a JPEG or PNG image (5 MB at most). Leave empty to remove the photo.",
+        "fr": "La photo sous laquelle vos contacts Olvid voient Gladys : l'adresse d'une image JPEG ou PNG (5 Mo au plus). Laissez vide pour retirer la photo.",
+        "de": "Das Foto, unter dem deine Olvid-Kontakte Gladys sehen: die Adresse eines JPEG- oder PNG-Bildes (höchstens 5 MB). Leer lassen, um das Foto zu entfernen.",
+        "es": "La foto con la que sus contactos de Olvid ven a Gladys: la dirección de una imagen JPEG o PNG (5 MB como máximo). Déjela vacía para quitar la foto."
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "photo_url",
+          "type": "string",
+          "label": {
+            "en": "Photo address",
+            "fr": "Adresse de la photo",
+            "de": "Adresse des Fotos",
+            "es": "Dirección de la foto"
+          },
+          "required": false,
+          "placeholder": {
+            "en": "https://example.org/gladys.png",
+            "fr": "https://example.org/gladys.png",
+            "de": "https://example.org/gladys.png",
+            "es": "https://example.org/gladys.png"
+          }
         }
       ]
     }

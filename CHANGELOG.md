@@ -6,6 +6,10 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- New **Set the profile photo** button: give the address of a JPEG or PNG image, Gladys sets it as the photo of its Olvid profile (empty address: the photo is removed).
+- The first and last name of the form are now applied to the Olvid profile when they change, not only when the profile is created. On the managed daemon, the profile follows the form at every connection; on your own daemon, an existing profile keeps its name until you change it in the form.
+- Configuration screen: the fields only used with your own daemon (daemon URL, admin client key, profile number) are grouped in a last section, **My own daemon only**, so they no longer get in the way when Gladys manages the daemon.
+
 ## [1.4.5] - 2026-11-30
 
 - When Gladys cannot be reached, the integration now tests the path itself and says why in its logs: a firewall on the Gladys host dropping the traffic of the integrations' Docker network (with the rule to add), or Gladys not listening. The documentation has the matching troubleshooting entry.

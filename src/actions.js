@@ -12,9 +12,12 @@
 //      code to type in the Olvid app;
 //   4. `validate_sas`     — the code displayed by the Olvid app, typed back
 //      into Gladys to complete the mutual trust.
+//
+// And `profile_photo`, the photo contacts see on the Gladys profile.
 // -----------------------------------------------------------------------------
 
 import { describeOlvidError } from './olvid/daemon.js';
+import { downloadProfilePhoto } from './olvid/photo.js';
 
 // "code to type in Olvid", per language of the Configuration screen.
 const SAS_TO_TYPE = {
@@ -28,12 +31,13 @@ const SAS_TO_TYPE = {
  * @description Build the action handlers, bound to the daemon session.
  * @param {object} deps - Collaborators.
  * @param {object} deps.daemon - The Olvid daemon session.
+ * @param {Function} [deps.downloadPhoto] - Fetches a photo URL (seam for the tests).
  * @returns {Record<string, Function>} Handlers, keyed by manifest action key.
  * @example
  * const actions = buildActions({ daemon });
  * gladys.onAction('test_connection', actions.test_connection);
  */
-export function buildActions({ daemon }) {
+export function buildActions({ daemon, downloadPhoto = downloadProfilePhoto }) {
   return {
     test_connection: async () => {
       const report = await withOlvidErrors(() => daemon.describeStatus());
@@ -123,6 +127,31 @@ export function buildActions({ daemon }) {
         fr: `Code accepté pour l'invitation n°${target.id} (${target.displayName}).`,
         de: `Code für die Einladung Nr. ${target.id} (${target.displayName}) angenommen.`,
         es: `Código aceptado para la invitación n.º ${target.id} (${target.displayName}).`,
+      };
+    },
+
+    // The Configuration screen has no file field: the photo comes from a URL.
+    // An empty field removes the photo.
+    profile_photo: async (fields = {}) => {
+      const url = String(fields.photo_url ?? '').trim();
+      if (!url) {
+        await withOlvidErrors(() => daemon.removeProfilePhoto());
+        return {
+          en: 'Photo removed from the Olvid profile of Gladys.',
+          fr: 'Photo retirée du profil Olvid de Gladys.',
+          de: 'Foto aus dem Olvid-Profil von Gladys entfernt.',
+          es: 'Foto eliminada del perfil de Olvid de Gladys.',
+        };
+      }
+      // Checked before the download: no need to fetch a photo nobody can set.
+      daemon.assertConnected();
+      const photo = await downloadPhoto(url);
+      await withOlvidErrors(() => daemon.setProfilePhoto(photo));
+      return {
+        en: 'Photo updated: your Olvid contacts will see it on the Gladys profile.',
+        fr: 'Photo mise à jour : vos contacts Olvid la verront sur le profil de Gladys.',
+        de: 'Foto aktualisiert: Deine Olvid-Kontakte sehen es im Profil von Gladys.',
+        es: 'Foto actualizada: sus contactos de Olvid la verán en el perfil de Gladys.',
       };
     },
   };

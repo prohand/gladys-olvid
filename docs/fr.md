@@ -54,10 +54,20 @@ du profil.
 
 Vous pouvez ensuite ajuster, si vous le souhaitez :
 
-| Champ            | Valeur                                               |
-| ---------------- | ---------------------------------------------------- |
-| Prénom / nom     | le nom affiché à vos contacts (« Gladys Assistant ») |
-| Numéro du profil | `0` (Gladys prend le premier profil, ou en crée un)  |
+| Champ        | Valeur                                               |
+| ------------ | ---------------------------------------------------- |
+| Prénom / nom | le nom affiché à vos contacts (« Gladys Assistant ») |
+
+Un changement de nom est appliqué tout de suite au profil Olvid : vos contacts
+voient le nouveau.
+
+Pour donner une **photo de profil** à Gladys, utilisez le bouton **Changer la
+photo du profil** : collez l'adresse (`https://…`) d'une image JPEG ou PNG de
+5 Mo au plus. Gladys la télécharge et la pose sur son profil Olvid. Laissez
+l'adresse vide pour retirer la photo.
+
+La dernière section de la page, **Uniquement pour mon propre démon**, reste vide
+quand Gladys gère le démon.
 
 > Votre **identité Olvid** (profil, contacts, messages) vit dans le volume du
 > conteneur du démon, géré par Gladys avec les données de l'intégration.
@@ -122,12 +132,17 @@ parle avec les droits de l'utilisateur lié, ce qui n'a de sens qu'en tête-à-t
 
 Si vous faites **déjà** tourner un démon Olvid — parce que vous l'utilisez pour
 d'autres bots, ou que vous voulez maîtriser sa version et ses sauvegardes —
-passez le champ **Démon Olvid** sur « Mon propre démon », puis renseignez :
+passez le champ **Démon Olvid** sur « Mon propre démon », puis remplissez la
+dernière section de la page, **Uniquement pour mon propre démon** :
 
-| Champ              | Valeur                                       |
-| ------------------ | -------------------------------------------- |
-| URL du démon Olvid | `http://olvid-daemon:50051`                  |
-| Clé client admin   | la valeur de `OLVID_ADMIN_CLIENT_KEY_GLADYS` |
+| Champ              | Valeur                                                                  |
+| ------------------ | ----------------------------------------------------------------------- |
+| URL du démon Olvid | `http://olvid-daemon:50051`                                             |
+| Clé client admin   | la valeur de `OLVID_ADMIN_CLIENT_KEY_GLADYS`                            |
+| Numéro du profil   | `0` (Gladys prend le premier profil, ou en crée un) ou celui à utiliser |
+
+Sur votre propre démon, le nom d'un profil existant est gardé : Gladys ne le
+renomme que si vous changez le prénom ou le nom dans le formulaire.
 
 Gladys arrête alors le démon qu'elle gérait, pour ne pas faire tourner deux
 clients Olvid en parallèle. Le démon doit être joignable depuis le conteneur de
