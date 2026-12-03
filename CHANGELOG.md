@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-03
+
 - New **Set the profile photo** button: give the address of a JPEG or PNG image, Gladys sets it as the photo of its Olvid profile (empty address: the photo is removed).
 - The first and last name of the form are now applied to the Olvid profile when they change, not only when the profile is created. On the managed daemon, the profile follows the form at every connection; on your own daemon, an existing profile keeps its name until you change it in the form.
 - Configuration screen: the fields only used with your own daemon (daemon URL, admin client key, profile number) are grouped in a last section, **My own daemon only**, so they no longer get in the way when Gladys manages the daemon.
@@ -153,7 +155,8 @@ First public release.
 - Create the daemon volumes writable before starting the container
 - Give the daemon a temporary folder it is allowed to execute from
 
-[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.4.5...HEAD
+[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/prohand/gladys-olvid/compare/v1.4.5...v1.5.0
 [1.4.5]: https://github.com/prohand/gladys-olvid/compare/v1.4.4...v1.4.5
 [1.4.4]: https://github.com/prohand/gladys-olvid/compare/v1.4.3...v1.4.4
 [1.4.3]: https://github.com/prohand/gladys-olvid/compare/v1.4.2...v1.4.3
