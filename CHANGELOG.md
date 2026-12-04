@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-04
+
 - New **List the contacts** button ([#36](https://github.com/prohand/gladys-olvid/issues/36)): every Olvid contact of Gladys and the Gladys user it is linked to, plus the links left behind for a contact deleted from Olvid.
 - New **Ignore unlinked contacts** setting (off by default): Gladys answers nothing to a contact not linked to a Gladys user; the linking code still works. With automatic acceptance turned off, the administrator decides who can talk to Gladys (see "Administrator-controlled mode" in the documentation).
 - New **Send to an Olvid discussion** scene action ([#37](https://github.com/prohand/gladys-olvid/issues/37)): a scene can post in any Olvid discussion of Gladys, a contact without a Gladys account or a group (family, announcements…). The discussion is chosen by a code given by the new **List the discussions** button, which stays valid after a daemon backup restore.
@@ -161,7 +163,8 @@ First public release.
 - Create the daemon volumes writable before starting the container
 - Give the daemon a temporary folder it is allowed to execute from
 
-[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/prohand/gladys-olvid/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/prohand/gladys-olvid/compare/v1.4.5...v1.5.0
 [1.4.5]: https://github.com/prohand/gladys-olvid/compare/v1.4.4...v1.4.5
 [1.4.4]: https://github.com/prohand/gladys-olvid/compare/v1.4.3...v1.4.4
