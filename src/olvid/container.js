@@ -21,7 +21,7 @@
 // -----------------------------------------------------------------------------
 
 import { randomBytes } from 'node:crypto';
-import { chmod, mkdir } from 'node:fs/promises';
+import { chmod, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { createLogger } from '@gladysassistant/integration-sdk';
@@ -114,6 +114,55 @@ export async function prepareDaemonVolumes({ dataDir = CONTAINERS_DATA_DIR } = {
       }
     }
   }
+}
+
+// Shown alongside a working connection when the daemon data does not land in
+// the folder Gladys keeps (see checkDaemonDataPersisted).
+export const DATA_NOT_PERSISTED_MESSAGE = {
+  en: 'The Olvid daemon data is not stored in the integration folder: the Olvid profile of Gladys will be lost when the daemon container is recreated. Check that your Gladys version mounts the volumes of sub-containers.',
+  fr: "Les données du démon Olvid ne sont pas stockées dans le dossier de l'intégration : le profil Olvid de Gladys sera perdu à la recréation du conteneur du démon. Vérifiez que votre version de Gladys monte les volumes des sous-conteneurs.",
+  de: 'Die Daten des Olvid-Daemons werden nicht im Ordner der Integration gespeichert: Das Olvid-Profil von Gladys geht verloren, wenn der Daemon-Container neu erstellt wird. Prüfe, ob deine Gladys-Version die Volumes der Sub-Container einbindet.',
+  es: 'Los datos del daemon de Olvid no se guardan en la carpeta de la integración: el perfil de Olvid de Gladys se perderá al recrear el contenedor del daemon. Compruebe que su versión de Gladys monta los volúmenes de los subcontenedores.',
+};
+
+/**
+ * @description Check that the daemon really writes its data where Gladys keeps
+ * it. The Olvid profile (keys, contacts, discussions) only survives a
+ * recreation of the daemon container — an update of the integration, of
+ * Gladys, a change of hardware grants — if `/daemon/data` is mounted from the
+ * integration data folder. A daemon that answers has created its files there
+ * (its key store, its database) by the time a session is open: an empty folder
+ * on our side means the daemon writes somewhere else, inside its own
+ * container, and everything will be gone at the next recreation.
+ *
+ * Only the folders the integration creates itself (the daemon temporary
+ * folder) are ignored. A folder that cannot be read is not reported: nothing
+ * proves the data is lost.
+ * @param {object} [options] - Options.
+ * @param {string} [options.dataDir] - Root of the sub-container data folders.
+ * @returns {Promise<object|null>} A multi-language message when the data is
+ * not persisted, null otherwise.
+ * @example
+ * const warning = await checkDaemonDataPersisted();
+ */
+export async function checkDaemonDataPersisted({ dataDir = CONTAINERS_DATA_DIR } = {}) {
+  const path = join(dataDir, DAEMON_CONTAINER_NAME, DAEMON_VOLUMES[0]);
+  const prepared = new Set([DAEMON_TMP_DIR.slice(DAEMON_VOLUMES[0].length + 1)]);
+  let entries;
+  try {
+    entries = await readdir(path);
+  } catch (e) {
+    logger.debug(`Reading the daemon data folder ${path} failed`, e);
+    return null;
+  }
+  if (entries.some((entry) => !prepared.has(entry))) {
+    return null;
+  }
+  logger.error(
+    `The Olvid daemon answers but its data folder ${path} is empty: /daemon/data is not mounted from the ` +
+      'integration data, the Olvid profile will be lost when the daemon container is recreated.',
+  );
+  return DATA_NOT_PERSISTED_MESSAGE;
 }
 
 /**

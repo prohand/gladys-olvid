@@ -43,6 +43,15 @@ const logger = createLogger({ name: 'olvid' });
 // Name of the client key the integration creates for itself on the daemon.
 const CLIENT_KEY_NAME = 'gladys-assistant';
 
+// Shown alongside a working connection when the daemon lost the profile Gladys
+// had and a new one was created (see resolveIdentity).
+export const IDENTITY_LOST_MESSAGE = {
+  en: 'The Olvid daemon lost the profile of Gladys (its data was not kept): a new profile was created. Your contacts must invite Gladys again.',
+  fr: "Le démon Olvid a perdu le profil de Gladys (ses données n'ont pas été conservées) : un nouveau profil a été créé. Vos contacts doivent inviter Gladys à nouveau.",
+  de: 'Der Olvid-Daemon hat das Profil von Gladys verloren (seine Daten wurden nicht aufbewahrt): Ein neues Profil wurde erstellt. Deine Kontakte müssen Gladys erneut einladen.',
+  es: 'El daemon de Olvid ha perdido el perfil de Gladys (sus datos no se conservaron): se ha creado un perfil nuevo. Sus contactos deben invitar de nuevo a Gladys.',
+};
+
 const HEALTH_CHECK_INTERVAL_MS = 60_000;
 const RECONNECT_BASE_DELAY_MS = 5_000;
 const RECONNECT_MAX_DELAY_MS = 300_000;
@@ -149,6 +158,9 @@ export class OlvidDaemon {
     // The profile name changed in the Configuration screen while no session
     // was open: applied by the next connection (see syncProfileName).
     this.profileNamePending = false;
+    // A new profile replaced one the daemon lost (see resolveIdentity): kept
+    // in the status until the integration restarts, so the user gets to see it.
+    this.identityLost = false;
 
     // Contact caches: Gladys contact id <-> daemon-local contact id.
     this.contactIdByKey = new Map();
@@ -256,7 +268,7 @@ export class OlvidDaemon {
       this.reconnectAttempts = 0;
       this.reconnecting = false;
       logger.info(`Connected to the Olvid daemon as "${this.identity.displayName}"`);
-      await this.notifyStatus(true);
+      await this.notifyStatus(true, this.identityLost ? IDENTITY_LOST_MESSAGE : undefined);
       await this.flushOutbox();
     } catch (e) {
       if (generation !== this.generation) {
@@ -496,10 +508,27 @@ export class OlvidDaemon {
       return identities[0];
     }
 
-    // Empty daemon: create a regular Olvid profile. No configuration link and
-    // no Keycloak binding here — this is the consumer ("particulier") Olvid,
-    // the very same kind of profile the mobile app creates.
-    logger.info('No profile on the daemon yet, creating one');
+    // Empty MANAGED daemon while a client key was minted on a previous run:
+    // the profile it belonged to is gone with the daemon data. The usual cause
+    // is a data folder that does not survive a recreation of the daemon
+    // container (a volume not mounted, or not persisted). A new profile is
+    // created all the same — without one, Gladys stays unreachable — but never
+    // silently: the contacts have to invite this new identity again, and the
+    // user must know why their Olvid conversation with Gladys went quiet. On
+    // someone's own daemon, an empty one is most likely a different daemon
+    // (the stored key is kept across a change of mode), not a loss.
+    if (config.client_key && isManagedDaemon(config)) {
+      logger.error(
+        'The Olvid daemon has no profile any more although Gladys had one: its data folder was lost ' +
+          '(volume not persisted?). Creating a new profile: the contacts must invite Gladys again.',
+      );
+      this.identityLost = true;
+    } else {
+      // Empty daemon: create a regular Olvid profile. No configuration link and
+      // no Keycloak binding here — this is the consumer ("particulier") Olvid,
+      // the very same kind of profile the mobile app creates.
+      logger.info('No profile on the daemon yet, creating one');
+    }
     const identityDetails = create(datatypes.IdentityDetailsSchema, {
       firstName: config.profile_first_name,
       lastName: config.profile_last_name,

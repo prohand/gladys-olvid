@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { normalizeConfig } from '../src/config.js';
 import {
+  IDENTITY_LOST_MESSAGE,
   OlvidDaemon,
   describeOlvidError,
   reconnectDelay,
@@ -611,6 +612,32 @@ test('a late ping failure never tears down the session that replaced it', async 
 
   assert.equal(daemon.connected, true);
   await daemon.stop();
+});
+
+test('a managed daemon that lost the profile of Gladys gets a new one, and the user is told', async () => {
+  // A key minted on a previous run, but the daemon came back empty: its data
+  // folder did not survive the recreation of the container.
+  const olvid = createFakeOlvid();
+  const { daemon, statuses } = build(olvid);
+
+  await daemon.start(config({ client_key: 'key-of-the-lost-profile' }));
+
+  assert.equal(olvid.state.identities.length, 1, 'a new profile, or Gladys stays unreachable');
+  assert.equal(daemon.connected, true);
+  assert.deepEqual(statuses.at(-1), { connected: true, message: IDENTITY_LOST_MESSAGE });
+  await daemon.stop();
+});
+
+test('a first provisioning, or an empty daemon of their own, is not a lost profile', async () => {
+  for (const overrides of [{}, { daemon_mode: 'external', client_key: 'key-of-another-daemon' }]) {
+    const olvid = createFakeOlvid();
+    const { daemon, statuses } = build(olvid);
+
+    await daemon.start(config(overrides));
+
+    assert.deepEqual(statuses.at(-1), { connected: true, message: undefined });
+    await daemon.stop();
+  }
 });
 
 test('every client built for a session is stopped once unused', async () => {
