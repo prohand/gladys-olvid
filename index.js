@@ -39,6 +39,7 @@ import {
 } from './src/messaging.js';
 import {
   createDaemonContainerWatch,
+  checkDaemonDataPersisted,
   describeContainerError,
   startManagedDaemon,
   stopManagedDaemon,
@@ -147,8 +148,16 @@ const watchDaemonContainer = createDaemonContainerWatch({
  * @returns {Promise<void>} Resolves once Gladys stored the status.
  */
 async function reportConnectionStatus(connected, message) {
-  if (connected || !isManagedDaemon(config)) {
+  if (!isManagedDaemon(config)) {
     return gladys.setConnectionStatus(connected, message);
+  }
+  if (connected) {
+    // A profile the daemon lost already says it all; otherwise make sure the
+    // one it has will survive the next recreation of the container.
+    return gladys.setConnectionStatus(
+      true,
+      message ?? (await checkDaemonDataPersisted()) ?? undefined,
+    );
   }
   const containerMessage = await watchDaemonContainer();
   return gladys.setConnectionStatus(false, containerMessage ?? message);

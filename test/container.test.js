@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -17,7 +17,9 @@ import {
   DAEMON_CONTAINER_NAME,
   DAEMON_TMP_DIR,
   DAEMON_VOLUMES,
+  DATA_NOT_PERSISTED_MESSAGE,
   MANAGED_DAEMON_URL,
+  checkDaemonDataPersisted,
   createDaemonContainerWatch,
   describeContainerError,
   generateAdminClientKey,
@@ -177,6 +179,29 @@ test('the daemon volumes are created writable, whoever the container runs as', a
     // user the container may not be.
     assert.equal((await stat(path)).mode & 0o777, 0o777, `${volume} must be writable by all`);
   }
+});
+
+test('a daemon data folder holding only what the integration prepared is reported as not persisted', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'olvid-persist-'));
+  await prepareDaemonVolumes({ dataDir });
+
+  // The daemon answers, yet nothing of it landed in the integration folder:
+  // /daemon/data lives inside the container and dies with it.
+  assert.equal(await checkDaemonDataPersisted({ dataDir }), DATA_NOT_PERSISTED_MESSAGE);
+});
+
+test('a daemon data folder the daemon wrote in is persisted', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'olvid-persist-'));
+  await prepareDaemonVolumes({ dataDir });
+  await mkdir(join(dataDir, DAEMON_CONTAINER_NAME, DAEMON_VOLUMES[0], 'security'));
+
+  assert.equal(await checkDaemonDataPersisted({ dataDir }), null);
+});
+
+test('a daemon data folder that cannot be read is not reported as lost', async () => {
+  const dataDir = join(await mkdtemp(join(tmpdir(), 'olvid-persist-')), 'missing');
+
+  assert.equal(await checkDaemonDataPersisted({ dataDir }), null);
 });
 
 test('a data folder that cannot be prepared never blocks the start', async () => {
