@@ -60,6 +60,8 @@ export function createFakeOlvid({
     // Profile renames and photo uploads, in order.
     detailsUpdates: [],
     photo: null,
+    // Set to true to make the daemon acknowledge a photo without keeping it.
+    dropPhoto: false,
   };
 
   const iterate = async function* (items) {
@@ -85,7 +87,12 @@ export function createFakeOlvid({
     },
     async identityGet() {
       const key = state.clientKeys.find((k) => k.key === state.clientKey);
-      return (key && state.identities.find((i) => i.id === key.identityId)) ?? state.identities[0];
+      const identity =
+        (key && state.identities.find((i) => i.id === key.identityId)) ?? state.identities[0];
+      if (identity) {
+        identity.hasAPhoto = Boolean(state.photo);
+      }
+      return identity;
     },
     async identityUpdateDetails({ newDetails }) {
       const identity = await client.identityGet();
@@ -95,7 +102,11 @@ export function createFakeOlvid({
     },
     async identitySetPhoto({ filePath }) {
       // The real client streams the file: it must still be there.
-      state.photo = { filePath, payload: new Uint8Array(await readFile(filePath)) };
+      const payload = new Uint8Array(await readFile(filePath));
+      // A daemon acknowledging the upload without keeping the photo (#38).
+      if (!state.dropPhoto) {
+        state.photo = { filePath, payload };
+      }
     },
     async identityRemovePhoto() {
       state.photo = null;

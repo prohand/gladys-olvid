@@ -796,6 +796,25 @@ test('the profile photo goes through a temporary file, removed afterwards', asyn
   await daemon.stop();
 });
 
+test('a photo the daemon acknowledges without keeping it is reported as a failure', async () => {
+  const { mkdtemp, readdir } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const photoDir = join(await mkdtemp(join(tmpdir(), 'olvid-photo-')), 'tmp');
+  const olvid = createFakeOlvid();
+  const { daemon } = build(olvid, { photoDir });
+  await daemon.start(config());
+  olvid.state.dropPhoto = true;
+
+  await assert.rejects(
+    daemon.setProfilePhoto({ payload: new Uint8Array([0xff, 0xd8, 0xff, 1]), extension: 'jpg' }),
+    /accepted the photo but did not keep it/,
+  );
+  assert.deepEqual(await readdir(photoDir), [], 'the temporary file is removed all the same');
+
+  await daemon.stop();
+});
+
 test('no photo can be set without a session', async () => {
   const { daemon } = build(createFakeOlvid());
   await assert.rejects(
