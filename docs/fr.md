@@ -114,6 +114,26 @@ aucune réponse) jusqu'à la fin des 15 minutes — quiconque détient le lien
 d'invitation ne peut pas essayer des codes en boucle. Vous pouvez révoquer un
 lien à tout moment depuis la même page.
 
+Le bouton **Lister les contacts** montre chaque contact Olvid de Gladys et
+l'utilisateur Gladys auquel il est lié (ou « non lié »). Il signale aussi un
+lien resté vers un contact qui n'existe plus dans Olvid : révoquez-le.
+
+### Mode contrôlé par l'administrateur
+
+Pour décider vous-même qui peut parler à Gladys :
+
+1. désactivez **Accepter automatiquement les invitations** : personne ne
+   devient contact sans votre accord ;
+2. activez **Ignorer les contacts non liés** : Gladys ne répond rien tant qu'un
+   contact n'est pas lié (pas d'instructions, pas d'erreur) ;
+3. quand quelqu'un invite Gladys, cliquez sur **Accepter les invitations en
+   attente**, puis échangez le code à 4 chiffres ;
+4. expliquez-lui de cliquer sur **Lier mon compte** dans Gladys et d'envoyer le
+   code reçu : c'est la seule étape de son côté, une seule fois.
+
+Le code de liaison reste nécessaire : c'est lui qui prouve que l'utilisateur
+Gladys est d'accord pour qu'un contact Olvid parle en son nom.
+
 ## Utilisation
 
 - posez vos questions en langage naturel : « quelle est la température du
@@ -127,6 +147,65 @@ lien à tout moment depuis la même page.
 
 Les discussions **de groupe** sont volontairement ignorées : un message reçu
 parle avec les droits de l'utilisateur lié, ce qui n'a de sens qu'en tête-à-tête.
+Gladys peut en revanche **écrire** dans un groupe (voir plus bas).
+
+## Commandes pour les scènes
+
+Un message qui commence par **`!`** n'est pas envoyé à l'assistant : c'est une
+**commande** qui lance vos scènes.
+
+1. créez une scène avec le déclencheur **Commande Olvid reçue** (catégorie
+   Intégrations) ;
+2. dans le champ **Commande**, tapez le mot attendu, sans le `!` et en
+   minuscules : `garage` ;
+3. dans Olvid, envoyez `!garage ouvre`. Gladys répond « Commande « garage »
+   transmise à vos scènes. ».
+
+À savoir :
+
+- le mot est mis en minuscules : `!Garage` et `!garage` sont la même commande ;
+- un champ **Commande** vide accepte toutes les commandes ;
+- la scène peut lire ces valeurs : la commande, le **texte après la commande**
+  (`ouvre`), le nom du contact Olvid, le prénom et le sélecteur de
+  l'utilisateur Gladys ;
+- seuls les **comptes liés** peuvent envoyer des commandes. Le lien est vérifié
+  auprès de Gladys à chaque commande : un lien révoqué coupe tout de suite
+  l'accès ;
+- une commande reçue **plus de 5 minutes** avant d'être traitée (Gladys ou
+  l'intégration étaient arrêtées) n'est pas exécutée : ouvrir le garage une
+  heure trop tard serait pire que ne rien faire. Gladys vous le signale ;
+- le champ **Préfixe des commandes de scène** permet de choisir `!`, `/` ou
+  `#`, ou de couper les commandes (« Pas de commandes ») : tous les messages
+  vont alors à l'assistant.
+
+## Écrire dans une discussion ou un groupe
+
+L'action de scène **Envoyer dans une discussion Olvid** écrit un message dans
+n'importe quelle discussion de Gladys : un contact Olvid (même sans compte
+Gladys) ou un **groupe** (famille, annonces…).
+
+1. pour un groupe, activez d'abord **Rejoindre les groupes Olvid** dans la
+   configuration, puis invitez Gladys dans le groupe depuis votre application.
+   Avec l'acceptation automatique désactivée, cliquez sur **Accepter les
+   invitations en attente** ;
+2. cliquez sur **Lister les discussions** : chaque discussion a un **code** de
+   16 caractères, par exemple `Famille (groupe) — code: 3f9a2c1b7d4e8a01` ;
+3. dans la scène, ajoutez l'action **Envoyer dans une discussion Olvid**,
+   collez le code et écrivez le message (les variables de scène sont
+   acceptées).
+
+À savoir :
+
+- le code ne change pas si le démon est restauré depuis une sauvegarde. On
+  utilise un code et non le nom du groupe, car n'importe qui peut créer un
+  groupe « Famille » ;
+- Gladys **n'écoute pas** les groupes : ni question à l'assistant, ni commande.
+  Les messages écrits dans un groupe sont ignorés ;
+- dans un groupe en lecture seule, seuls les administrateurs écrivent : nommez
+  Gladys administrateur, sinon la liste affiche « lecture seule » et l'action
+  échoue ;
+- si le démon est arrêté, le message attend jusqu'à 5 minutes, comme les autres
+  notifications.
 
 ## Utiliser votre propre démon (avancé)
 

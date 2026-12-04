@@ -62,6 +62,24 @@ const TEXTS = {
     de: 'Gladys konnte deine Nachricht nicht verarbeiten, bitte versuche es erneut.',
     es: 'Gladys no ha podido procesar su mensaje, inténtelo de nuevo.',
   },
+  command_sent: ({ command }) => ({
+    en: `Command “${command}” sent to your scenes.`,
+    fr: `Commande « ${command} » transmise à vos scènes.`,
+    de: `Befehl „${command}“ an deine Szenen übermittelt.`,
+    es: `Comando «${command}» enviado a sus escenas.`,
+  }),
+  command_stale: ({ command }) => ({
+    en: `Command “${command}” received too late (Gladys was unavailable): it was not run. Send it again if needed.`,
+    fr: `Commande « ${command} » reçue trop tard (Gladys était indisponible) : elle n'a pas été exécutée. Renvoyez-la si besoin.`,
+    de: `Befehl „${command}“ zu spät empfangen (Gladys war nicht erreichbar): Er wurde nicht ausgeführt. Sende ihn bei Bedarf erneut.`,
+    es: `Comando «${command}» recibido demasiado tarde (Gladys no estaba disponible): no se ha ejecutado. Vuelva a enviarlo si es necesario.`,
+  }),
+  command_failed: {
+    en: 'Gladys could not run your command, please try again.',
+    fr: "Gladys n'a pas pu exécuter votre commande, merci de réessayer.",
+    de: 'Gladys konnte deinen Befehl nicht ausführen, bitte versuche es erneut.',
+    es: 'Gladys no ha podido ejecutar su comando, inténtelo de nuevo.',
+  },
   attachment_ignored: {
     en: 'I can only read text messages for now, the attachment was ignored.',
     fr: "Je ne sais lire que les messages texte pour l'instant, la pièce jointe a été ignorée.",

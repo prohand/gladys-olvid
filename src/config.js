@@ -10,6 +10,8 @@
 // rest of the code never has to deal with `undefined`.
 // -----------------------------------------------------------------------------
 
+import { COMMAND_PREFIXES } from './commands.js';
+
 // Who runs the Olvid daemon. In `managed` mode — the default, and the whole
 // point of declaring the daemon in the manifest `containers` field — Gladys
 // starts it, so there is nothing to fill in: no URL, no admin key, no SSH.
@@ -42,10 +44,22 @@ export const DEFAULT_CONFIG = {
   // still has to be completed by hand (Olvid never automates mutual trust):
   // see the `validate_sas` action.
   auto_accept_invitations: true,
+  // Join the Olvid groups Gladys is invited to (automatically with the setting
+  // above, or with the "Accept pending invitations" button). A group is
+  // send-only: scenes post there, the messages received there are ignored.
+  accept_group_invitations: false,
+  // Say nothing to an Olvid contact not linked to a Gladys user: no linking
+  // instructions, no "invalid code". The linking code still works. For an
+  // administrator who accepts every contact by hand and tells them the steps.
+  ignore_unlinked_contacts: false,
   // Messages older than this many days are deleted from the Olvid profile by
   // the daemon itself (its MessageRetention policy): privacy and disk space.
   // 0 keeps everything.
   message_retention_days: 30,
+  // Prefix of the Olvid commands ("!garage open"): such a message fires the
+  // `command_received` scene trigger instead of reaching the brain.
+  // 'off' sends every message to the brain (see src/commands.js).
+  command_prefix: '!',
 };
 
 // Keys the integration stores by itself through `gladys.setConfig()`. They are
@@ -75,7 +89,14 @@ export function normalizeConfig(raw = {}) {
       String(raw.profile_last_name ?? '').trim() || DEFAULT_CONFIG.profile_last_name,
     // Anything but an explicit false means true.
     auto_accept_invitations: raw.auto_accept_invitations !== false,
+    // Only an explicit true lets the bot into groups.
+    accept_group_invitations: raw.accept_group_invitations === true,
+    ignore_unlinked_contacts: raw.ignore_unlinked_contacts === true,
     message_retention_days: retentionDays(raw.message_retention_days),
+    // Only a prefix the form offers: anything else falls back to the default.
+    command_prefix: COMMAND_PREFIXES.includes(raw.command_prefix)
+      ? raw.command_prefix
+      : DEFAULT_CONFIG.command_prefix,
     // Internal storage: the identity client key minted by the integration, and
     // the admin key of the daemon Gladys runs itself.
     client_key: String(raw.client_key ?? '').trim(),

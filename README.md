@@ -46,19 +46,22 @@ an admin key instead.
 
 ## What it does
 
-| Direction        | Behaviour                                                                                                                     |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Olvid → Gladys   | One-to-one messages are published to the brain (`publishMessage`), with the linking flow (`linkContact`) for unknown contacts |
-| Gladys → Olvid   | `onSendMessage` delivers the answer or the notification; long texts are split, images are attached                            |
-| Offline messages | Unread messages waiting on the daemon are replayed at startup, keeping their original timestamp                               |
-| Provisioning     | The Olvid profile and the integration's own client key are created on first run, from the daemon admin key                    |
-| Daemon           | Declared as a sub-container: started by the integration with a generated admin key, stopped when the user brings their own    |
-| Invitations      | Accepted automatically (except groups); the manual 4-digit SAS exchange is driven from the Configuration screen               |
-| Retention        | The daemon deletes messages older than the configured delay (30 days by default, `MessageRetention` policy)                   |
-| Resilience       | Health checks, exponential-backoff reconnection, connection status reported in the Gladys UI                                  |
+| Direction        | Behaviour                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Olvid → Gladys   | One-to-one messages are published to the brain (`publishMessage`), with the linking flow (`linkContact`) for unknown contacts   |
+| Scene commands   | `!garage open` fires the `command_received` scene trigger (`publishSceneEvent`), for linked contacts only, instead of the brain |
+| Discussions      | Scene action `send_to_discussion` posts in any discussion or group (send-only), designated by a stable code                     |
+| Gladys → Olvid   | `onSendMessage` delivers the answer or the notification; long texts are split, images are attached                              |
+| Offline messages | Unread messages waiting on the daemon are replayed at startup, keeping their original timestamp                                 |
+| Provisioning     | The Olvid profile and the integration's own client key are created on first run, from the daemon admin key                      |
+| Daemon           | Declared as a sub-container: started by the integration with a generated admin key, stopped when the user brings their own      |
+| Invitations      | Accepted automatically (groups only if allowed); the manual 4-digit SAS exchange is driven from the Configuration screen        |
+| Retention        | The daemon deletes messages older than the configured delay (30 days by default, `MessageRetention` policy)                     |
+| Resilience       | Health checks, exponential-backoff reconnection, connection status reported in the Gladys UI                                    |
 
-Group discussions are deliberately ignored: an incoming message carries the
-authority of the linked Gladys user, which only makes sense one-to-one.
+Group discussions are deliberately not listened to: an incoming message carries
+the authority of the linked Gladys user, which only makes sense one-to-one.
+Scenes can still post in a group Gladys joined.
 
 ## Setup
 
@@ -86,8 +89,10 @@ The short version:
 │  │  ├─ daemon.js                   #   the gRPC session: provisioning, messaging, invitations, reconnection
 │  │  ├─ identifiers.js              #   Gladys contact id <-> Olvid cryptographic identifier
 │  │  └─ attachments.js              #   base64 image from Gladys -> Olvid attachment
-│  ├─ messaging.js                   # routing: publish to the brain, or run the linking flow
+│  ├─ messaging.js                   # routing: publish to the brain, fire a scene command, or run the linking flow
+│  ├─ commands.js                    # "!garage open" -> command word + arguments, stale commands dropped
 │  ├─ actions.js                     # handlers of the Configuration screen buttons
+│  ├─ sceneActions.js                # handlers of the scene actions (post in a discussion or a group)
 │  ├─ config.js                      # config defaults + normalization
 │  ├─ i18n.js                        # texts written in the channel (en/fr/de/es)
 │  └─ text.js                        # truncating and splitting messages

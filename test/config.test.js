@@ -137,3 +137,25 @@ test('a Gladys reconnection keeps an open Olvid session with the same settings',
     true,
   );
 });
+
+test('command_prefix defaults to "!" and only takes a prefix the form offers', () => {
+  assert.equal(normalizeConfig().command_prefix, '!');
+  assert.equal(normalizeConfig({ command_prefix: '/' }).command_prefix, '/');
+  assert.equal(normalizeConfig({ command_prefix: 'off' }).command_prefix, 'off');
+  assert.equal(normalizeConfig({ command_prefix: 'a' }).command_prefix, '!');
+  assert.equal(normalizeConfig({ command_prefix: '' }).command_prefix, '!');
+});
+
+test('accept_group_invitations is off unless explicitly turned on', () => {
+  assert.equal(normalizeConfig().accept_group_invitations, false);
+  assert.equal(
+    normalizeConfig({ accept_group_invitations: 'true' }).accept_group_invitations,
+    false,
+  );
+  assert.equal(normalizeConfig({ accept_group_invitations: true }).accept_group_invitations, true);
+});
+
+test('ignore_unlinked_contacts is off unless explicitly turned on', () => {
+  assert.equal(normalizeConfig().ignore_unlinked_contacts, false);
+  assert.equal(normalizeConfig({ ignore_unlinked_contacts: true }).ignore_unlinked_contacts, true);
+});

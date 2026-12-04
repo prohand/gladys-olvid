@@ -109,6 +109,26 @@ ignores that discussion (no linking attempt, no answer) until the 15 minutes are
 over — anybody holding the invitation link cannot try codes in a loop. You can
 revoke a link at any time from the same page.
 
+The **List the contacts** button shows every Olvid contact of Gladys and the
+Gladys user it is linked to (or "not linked"). It also flags a link left behind
+for a contact that no longer exists in Olvid: revoke it.
+
+### Administrator-controlled mode
+
+To decide yourself who can talk to Gladys:
+
+1. turn off **Accept invitations automatically**: nobody becomes a contact
+   without your approval;
+2. turn on **Ignore unlinked contacts**: Gladys answers nothing until a contact
+   is linked (no instructions, no error);
+3. when someone invites Gladys, click **Accept pending invitations**, then
+   exchange the 4-digit code;
+4. tell them to click **Link my account** in Gladys and send the code they get:
+   that is the only step on their side, once.
+
+The linking code is still needed: it is what proves the Gladys user agrees that
+an Olvid contact speaks on their behalf.
+
 ## Usage
 
 - ask in plain language: "what is the temperature in the living room?", "turn
@@ -121,6 +141,60 @@ revoke a link at any time from the same page.
 
 **Group** discussions are deliberately ignored: an incoming message speaks with
 the authority of the linked user, which only makes sense one-to-one.
+Gladys can still **post** in a group (see below).
+
+## Commands for scenes
+
+A message starting with **`!`** does not go to the assistant: it is a
+**command** that starts your scenes.
+
+1. create a scene with the **Olvid command received** trigger (Integrations
+   category);
+2. in the **Command** field, type the expected word, without the `!` and in
+   lowercase: `garage`;
+3. in Olvid, send `!garage open`. Gladys answers "Command “garage” sent to your
+   scenes.".
+
+Good to know:
+
+- the word is lowercased: `!Garage` and `!garage` are the same command;
+- an empty **Command** field accepts every command;
+- the scene can read these values: the command, the **text after the command**
+  (`open`), the name of the Olvid contact, the first name and the selector of
+  the Gladys user;
+- only **linked accounts** can send commands. The link is checked with Gladys
+  at every command: a revoked link cuts the access right away;
+- a command received **more than 5 minutes** before being processed (Gladys or
+  the integration were stopped) is not run: opening the garage an hour late
+  would be worse than doing nothing. Gladys tells you so;
+- the **Prefix of the scene commands** field lets you pick `!`, `/` or `#`, or
+  turn the commands off ("No commands"): every message then goes to the
+  assistant.
+
+## Posting in a discussion or a group
+
+The **Send to an Olvid discussion** scene action posts a message in any
+discussion of Gladys: an Olvid contact (even one without a Gladys account) or a
+**group** (family, announcements…).
+
+1. for a group, first turn on **Join Olvid groups** in the configuration, then
+   invite Gladys into the group from your app. With automatic acceptance turned
+   off, click **Accept pending invitations**;
+2. click **List the discussions**: each discussion has a 16-character **code**,
+   for example `Family (group) — code: 3f9a2c1b7d4e8a01`;
+3. in the scene, add the **Send to an Olvid discussion** action, paste the code
+   and write the message (scene variables are accepted).
+
+Good to know:
+
+- the code does not change when the daemon is restored from a backup. A code is
+  used rather than the group name, because anybody can create a "Family" group;
+- Gladys **does not listen** to groups: no question to the assistant, no
+  command. The messages written in a group are ignored;
+- in a read-only group, only the administrators write: make Gladys an
+  administrator, otherwise the list shows "read-only" and the action fails;
+- when the daemon is down, the message waits up to 5 minutes, like the other
+  notifications.
 
 ## Using your own daemon (advanced)
 

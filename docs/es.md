@@ -116,6 +116,26 @@ ninguna respuesta) hasta que pasen los 15 minutos — quien tenga el enlace de
 invitación no puede probar códigos en bucle. Puede revocar una vinculación en
 cualquier momento desde la misma página.
 
+El botón **Listar los contactos** muestra cada contacto de Olvid de Gladys y el
+usuario de Gladys al que está vinculado (o «no vinculado»). También señala un
+vínculo que quedó para un contacto que ya no existe en Olvid: revóquelo.
+
+### Modo controlado por el administrador
+
+Para decidir usted mismo quién puede hablar con Gladys:
+
+1. desactive **Aceptar invitaciones automáticamente**: nadie se convierte en
+   contacto sin su aprobación;
+2. active **Ignorar los contactos no vinculados**: Gladys no responde nada
+   mientras un contacto no esté vinculado (ni instrucciones ni errores);
+3. cuando alguien invite a Gladys, pulse **Aceptar las invitaciones
+   pendientes** y luego intercambie el código de 4 cifras;
+4. explíquele que pulse **Vincular mi cuenta** en Gladys y envíe el código que
+   recibe: es el único paso por su parte, una sola vez.
+
+El código de vinculación sigue siendo necesario: es lo que prueba que el usuario
+de Gladys acepta que un contacto de Olvid hable en su nombre.
+
 ## Uso
 
 - pregunte en lenguaje natural: «¿qué temperatura hace en el salón?», «enciende
@@ -130,7 +150,64 @@ cualquier momento desde la misma página.
 
 Las conversaciones de **grupo** se ignoran deliberadamente: un mensaje entrante
 habla con la autoridad del usuario vinculado, lo que solo tiene sentido en una
-conversación individual.
+conversación individual. Gladys sí puede **escribir** en un grupo (ver más abajo).
+
+## Comandos para las escenas
+
+Un mensaje que empieza por **`!`** no va al asistente: es un **comando** que
+inicia sus escenas.
+
+1. cree una escena con el disparador **Comando de Olvid recibido** (categoría
+   Integraciones);
+2. en el campo **Comando**, escriba la palabra esperada, sin el `!` y en
+   minúsculas: `garaje`;
+3. en Olvid, envíe `!garaje abrir`. Gladys responde «Comando «garaje» enviado a
+   sus escenas.».
+
+Conviene saber:
+
+- la palabra se pasa a minúsculas: `!Garaje` y `!garaje` son el mismo comando;
+- un campo **Comando** vacío acepta todos los comandos;
+- la escena puede leer estos valores: el comando, el **texto después del
+  comando** (`abrir`), el nombre del contacto de Olvid, el nombre y el selector
+  del usuario de Gladys;
+- solo las **cuentas vinculadas** pueden enviar comandos. El vínculo se
+  comprueba con Gladys en cada comando: un vínculo revocado corta el acceso de
+  inmediato;
+- un comando recibido **más de 5 minutos** antes de procesarse (Gladys o la
+  integración estaban detenidas) no se ejecuta: abrir el garaje una hora tarde
+  sería peor que no hacer nada. Gladys se lo indica;
+- el campo **Prefijo de los comandos de escena** permite elegir `!`, `/` o `#`,
+  o desactivar los comandos («Sin comandos»): todos los mensajes van entonces
+  al asistente.
+
+## Escribir en una conversación o un grupo
+
+La acción de escena **Enviar a una conversación de Olvid** escribe un mensaje
+en cualquier conversación de Gladys: un contacto de Olvid (incluso sin cuenta
+de Gladys) o un **grupo** (familia, anuncios…).
+
+1. para un grupo, active primero **Unirse a grupos de Olvid** en la
+   configuración y luego invite a Gladys al grupo desde su aplicación. Si la
+   aceptación automática está desactivada, pulse **Aceptar las invitaciones
+   pendientes**;
+2. pulse **Listar las conversaciones**: cada conversación tiene un **código**
+   de 16 caracteres, por ejemplo `Familia (grupo) — código: 3f9a2c1b7d4e8a01`;
+3. en la escena, añada la acción **Enviar a una conversación de Olvid**, pegue
+   el código y escriba el mensaje (se aceptan las variables de escena).
+
+Conviene saber:
+
+- el código no cambia si el daemon se restaura desde una copia de seguridad. Se
+  usa un código y no el nombre del grupo, porque cualquiera puede crear un
+  grupo «Familia»;
+- Gladys **no escucha** los grupos: ni preguntas al asistente ni comandos. Los
+  mensajes escritos en un grupo se ignoran;
+- en un grupo de solo lectura, solo escriben los administradores: nombre a
+  Gladys administrador; si no, la lista muestra «solo lectura» y la acción
+  falla;
+- si el daemon está detenido, el mensaje espera hasta 5 minutos, como las demás
+  notificaciones.
 
 ## Usar su propio daemon (avanzado)
 

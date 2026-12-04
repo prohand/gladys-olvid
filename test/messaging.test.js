@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  COMMAND_TRIGGER_KEY,
   LINK_ATTEMPTS_MAX,
   LINK_ATTEMPTS_WINDOW_MS,
   createLinkAttemptLimiter,
@@ -202,4 +203,165 @@ test('the limit never holds back a linked contact', async () => {
     LINK_ATTEMPTS_MAX * 2,
   );
   assert.equal(linkAttempts.isBlocked(CONTACT), false);
+});
+
+// --- Olvid commands (scene trigger) ------------------------------------------
+
+const JOHN = { selector: 'john', first_name: 'John', language: 'fr' };
+const linkedToJohn = [{ contact_id: CONTACT, contact_name: 'John', user: JOHN }];
+// Received just now: an older command is not run (see src/commands.js).
+const fresh = () => ({ receivedAt: new Date() });
+
+test('a command of a linked contact fires the scene trigger, not the brain', async () => {
+  const gladys = createFakeGladys({ linkedContacts: new Set([CONTACT]), contacts: linkedToJohn });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), commandPrefix: '!' },
+    incoming('!Garage open', fresh()),
+  );
+
+  const event = gladys.calls.find((c) => c.method === 'publishSceneEvent');
+  assert.equal(event.key, COMMAND_TRIGGER_KEY);
+  assert.deepEqual(event.data, {
+    command: 'garage',
+    arguments: 'open',
+    contact_name: 'John',
+    user_first_name: 'John',
+    user_selector: 'john',
+  });
+  assert.ok(!gladys.calls.some((c) => c.method === 'publishMessage'), 'never sent to the brain');
+  assert.equal(daemon.sent.length, 1);
+  assert.match(daemon.sent[0].text, /Commande « garage » transmise/);
+});
+
+test('a command of an unlinked contact fires nothing and gets the linking instructions', async () => {
+  const gladys = createFakeGladys();
+  const daemon = createFakeDaemon();
+  const linkAttempts = createLinkAttemptLimiter();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), linkAttempts, commandPrefix: '!' },
+    incoming('!garage open', fresh()),
+  );
+
+  assert.deepEqual(
+    gladys.calls.map((c) => c.method),
+    ['getContacts'],
+  );
+  assert.match(daemon.sent[0].text, /not linked/);
+  assert.equal(linkAttempts.isBlocked(CONTACT), false, 'counted like any other message');
+});
+
+test('a link revoked in Gladys stops the commands, whatever the cache says', async () => {
+  // The language cache still knows the contact: the revocation was not notified.
+  const languages = new Map([[CONTACT, 'fr']]);
+  const gladys = createFakeGladys({ contacts: [] });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages, commandPrefix: '!' },
+    incoming('!garage open', fresh()),
+  );
+
+  assert.ok(!gladys.calls.some((c) => c.method === 'publishSceneEvent'));
+  assert.equal(languages.has(CONTACT), false);
+});
+
+test('a blocked unlinked contact gets silence, without a request to Gladys', async () => {
+  const gladys = createFakeGladys();
+  const daemon = createFakeDaemon();
+  const linkAttempts = createLinkAttemptLimiter({ maxAttempts: 1 });
+  linkAttempts.record(CONTACT);
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), linkAttempts, commandPrefix: '!' },
+    incoming('!garage open', fresh()),
+  );
+
+  assert.equal(gladys.calls.length, 0);
+  assert.equal(daemon.sent.length, 0);
+});
+
+test('a command caught up long after it was sent is not run', async () => {
+  const gladys = createFakeGladys({ contacts: linkedToJohn });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), commandPrefix: '!' },
+    incoming('!garage open', { receivedAt: new Date(Date.now() - 3_600_000) }),
+  );
+
+  assert.ok(!gladys.calls.some((c) => c.method === 'publishSceneEvent'));
+  assert.match(daemon.sent[0].text, /reçue trop tard/);
+});
+
+test('a failed scene event is reported in the discussion', async () => {
+  const gladys = createFakeGladys({ contacts: linkedToJohn, sceneEventError: new Error('429') });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), commandPrefix: '!' },
+    incoming('!garage open', fresh()),
+  );
+
+  assert.match(daemon.sent[0].text, /n'a pas pu exécuter votre commande/);
+});
+
+test('with the commands off, a prefixed message goes to the brain as before', async () => {
+  const gladys = createFakeGladys({ linkedContacts: new Set([CONTACT]), contacts: linkedToJohn });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), commandPrefix: 'off' },
+    incoming('!garage open', fresh()),
+  );
+
+  assert.deepEqual(
+    gladys.calls.map((c) => c.method),
+    ['publishMessage'],
+  );
+});
+
+// --- Unlinked contacts ignored (ignore_unlinked_contacts) --------------------
+
+test('with unlinked contacts ignored, an unlinked contact gets no answer at all', async () => {
+  const gladys = createFakeGladys();
+  const daemon = createFakeDaemon();
+  const linkAttempts = createLinkAttemptLimiter();
+  const deps = { gladys, daemon, languages: new Map(), linkAttempts, ignoreUnlinked: true };
+
+  await handleIncomingMessage(deps, incoming('hello Gladys'));
+  await handleIncomingMessage(deps, incoming('BADCODE1'));
+  await handleIncomingMessage({ ...deps, commandPrefix: '!' }, incoming('!garage', fresh()));
+
+  assert.equal(daemon.sent.length, 0);
+});
+
+test('with unlinked contacts ignored, the linking code still works', async () => {
+  const gladys = createFakeGladys({ codes: new Map([['AB23CD45', JOHN]]) });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), ignoreUnlinked: true },
+    incoming('AB23CD45'),
+  );
+
+  assert.match(daemon.sent[0].text, /Compte lié à John/);
+});
+
+test('with unlinked contacts ignored, code guesses are still bounded', async () => {
+  const gladys = createFakeGladys();
+  const daemon = createFakeDaemon();
+  const linkAttempts = createLinkAttemptLimiter();
+  const deps = { gladys, daemon, languages: new Map(), linkAttempts, ignoreUnlinked: true };
+
+  for (let i = 0; i < LINK_ATTEMPTS_MAX; i += 1) {
+    await handleIncomingMessage(deps, incoming(`BADCODE${i}`));
+  }
+  const linkCalls = () => gladys.calls.filter((c) => c.method === 'linkContact').length;
+  assert.equal(linkCalls(), LINK_ATTEMPTS_MAX);
+
+  await handleIncomingMessage(deps, incoming('BADCODE9'));
+  assert.equal(linkCalls(), LINK_ATTEMPTS_MAX, 'no more linking attempt once over the limit');
 });

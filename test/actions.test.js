@@ -23,10 +23,27 @@ const daemon = {
   assertConnected: () => {},
   setProfilePhoto: async () => {},
   removeProfilePhoto: async () => {},
+  listContacts: async () => [
+    { contactKey: 'key-john', name: 'John' },
+    { contactKey: 'key-bob', name: 'Bob' },
+  ],
+  listDiscussions: async () => [
+    { code: 'aaaaaaaaaaaaaaaa', title: 'Family', kind: 'group', canSend: true },
+    { code: 'bbbbbbbbbbbbbbbb', title: 'News', kind: 'group', canSend: false },
+    { code: 'cccccccccccccccc', title: 'John', kind: 'contact', canSend: true },
+  ],
+};
+
+// Gladys side: John is linked to Marie; a link remains for a contact gone from Olvid.
+const gladys = {
+  getContacts: async () => [
+    { contact_id: 'key-john', user: { first_name: 'Marie' } },
+    { contact_id: 'key-deleted-contact', user: { first_name: 'Paul' } },
+  ],
 };
 
 test('every action answers in every language of Gladys', async () => {
-  const actions = buildActions({ daemon });
+  const actions = buildActions({ daemon, gladys });
   for (const [key, run] of Object.entries(actions)) {
     const message = await run({ sas: '1234' });
     assert.deepEqual(Object.keys(message), LANGUAGES, `action "${key}"`);
@@ -88,4 +105,45 @@ test('the photo action downloads nothing while the daemon is unreachable', async
     actions.profile_photo({ photo_url: 'https://example.org/gladys.jpg' }),
     /not connected/,
   );
+});
+
+test('the discussions list gives the code a scene uses, in each language', async () => {
+  const message = await buildActions({ daemon }).list_discussions();
+  assert.equal(
+    message.fr,
+    [
+      'Family (groupe) — code: aaaaaaaaaaaaaaaa',
+      'News (groupe) — code: bbbbbbbbbbbbbbbb — lecture seule : Gladys ne peut pas écrire',
+      'John (contact) — code: cccccccccccccccc',
+    ].join('\n'),
+  );
+  assert.match(message.en, /Family \(group\) — code: aaaaaaaaaaaaaaaa/);
+});
+
+test('an empty discussions list says how to get one', async () => {
+  const message = await buildActions({
+    daemon: { ...daemon, listDiscussions: async () => [] },
+  }).list_discussions();
+  assert.match(message.en, /invite Gladys first/);
+});
+
+test('the contacts list tells who is linked, and the links left behind', async () => {
+  const message = await buildActions({ daemon, gladys }).list_contacts();
+  assert.equal(
+    message.fr,
+    [
+      'Bob — non lié',
+      'John — lié à Marie',
+      "key-dele… — n'est plus un contact Olvid, toujours lié à Paul : révoquez le lien",
+    ].join('\n'),
+  );
+  assert.match(message.en, /John — linked to Marie/);
+});
+
+test('an empty contacts list says how to get one', async () => {
+  const message = await buildActions({
+    daemon: { ...daemon, listContacts: async () => [] },
+    gladys: { getContacts: async () => [] },
+  }).list_contacts();
+  assert.match(message.en, /invite Gladys first/);
 });

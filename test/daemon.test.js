@@ -9,8 +9,8 @@ import {
   retentionSeconds,
   withTimeout,
 } from '../src/olvid/daemon.js';
-import { encodeContactKey } from '../src/olvid/identifiers.js';
-import { createFakeOlvid, fakeContact } from './helpers/fakeOlvid.js';
+import { encodeContactKey, encodeDiscussionCode } from '../src/olvid/identifiers.js';
+import { createFakeOlvid, fakeContact, fakeGroup } from './helpers/fakeOlvid.js';
 
 // A fresh configuration per test: a session stores the client key it mints in
 // its own copy, so a shared object would leak state from one test to the next.
@@ -802,4 +802,154 @@ test('no photo can be set without a session', async () => {
     daemon.setProfilePhoto({ payload: new Uint8Array([1]), extension: 'jpg' }),
     /not connected/,
   );
+});
+
+// --- Groups and discussions (scene action "send to an Olvid discussion") ------
+
+// The code the fake daemon gives a discussion (see createFakeOlvid).
+const discussionCodeOf = (discussionId) =>
+  encodeDiscussionCode(new Uint8Array([1, Number(discussionId)]));
+
+test('joining groups is pushed to the profile only with automatic acceptance', async () => {
+  const olvid = createFakeOlvid();
+  const { daemon } = build(olvid);
+  await daemon.start(config({ accept_group_invitations: true }));
+  assert.equal(olvid.state.settings.invitation.autoAcceptGroup, true);
+
+  await daemon.updateSettings(
+    config({ accept_group_invitations: true, auto_accept_invitations: false }),
+  );
+  assert.equal(olvid.state.settings.invitation.autoAcceptGroup, false);
+
+  await daemon.stop();
+});
+
+test('a group invitation is accepted by hand once groups are allowed', async () => {
+  const olvid = createFakeOlvid({
+    invitations: [
+      { id: 1n, status: 1, displayName: 'John', sas: '' },
+      { id: 3n, status: 11, displayName: 'Family group', sas: '' },
+    ],
+  });
+  const { daemon } = build(olvid);
+  await daemon.start(config({ accept_group_invitations: true }));
+
+  assert.deepEqual(await daemon.acceptPendingInvitations(), ['John', 'Family group']);
+
+  await daemon.stop();
+});
+
+test('a joined group stays send-only: its messages never reach Gladys', async () => {
+  const john = fakeContact(7, 'John');
+  const family = fakeGroup(3, 'Family');
+  const olvid = createFakeOlvid({
+    contacts: [john.contact],
+    discussions: [john.discussion, family.discussion],
+    groups: [family.group],
+  });
+  const { daemon, received } = build(olvid);
+  await daemon.start(config({ accept_group_invitations: true }));
+
+  await olvid.emitMessage(family.message('!garage open', 7));
+
+  assert.equal(received.length, 0);
+  await daemon.stop();
+});
+
+test('listDiscussions gives every discussion a stable code, groups first', async () => {
+  const john = fakeContact(7, 'John');
+  const family = fakeGroup(3, 'Family');
+  const news = fakeGroup(4, 'Announcements', { canSend: false });
+  const olvid = createFakeOlvid({
+    contacts: [john.contact],
+    discussions: [john.discussion, family.discussion, news.discussion],
+    groups: [family.group, news.group],
+  });
+  const { daemon } = build(olvid);
+  await daemon.start(config());
+
+  const discussions = await daemon.listDiscussions();
+
+  assert.deepEqual(discussions, [
+    {
+      code: discussionCodeOf(news.discussion.id),
+      title: 'Announcements',
+      kind: 'group',
+      canSend: false,
+    },
+    { code: discussionCodeOf(family.discussion.id), title: 'Family', kind: 'group', canSend: true },
+    { code: discussionCodeOf(john.discussion.id), title: 'John', kind: 'contact', canSend: true },
+  ]);
+  assert.match(discussions[0].code, /^[0-9a-f]{16}$/);
+
+  await daemon.stop();
+});
+
+test('sendToDiscussion posts in a group, the code typed loosely', async () => {
+  const family = fakeGroup(3, 'Family');
+  const olvid = createFakeOlvid({ discussions: [family.discussion], groups: [family.group] });
+  const { daemon } = build(olvid);
+  await daemon.start(config());
+  const code = discussionCodeOf(family.discussion.id);
+
+  await daemon.sendToDiscussion(` ${code.toUpperCase()} `, { text: 'Washing machine done' });
+
+  assert.deepEqual(olvid.state.sentMessages, [
+    { discussionId: family.discussion.id, body: 'Washing machine done', attachments: [] },
+  ]);
+  await daemon.stop();
+});
+
+test('an unknown discussion code fails, listing the discussions at most once a minute', async () => {
+  let now = 1_000_000;
+  const olvid = createFakeOlvid();
+  const { daemon } = build(olvid, { now: () => now });
+  await daemon.start(config());
+
+  await assert.rejects(
+    daemon.sendToDiscussion('0123456789abcdef', { text: 'x' }),
+    /no Olvid discussion/,
+  );
+  await assert.rejects(
+    daemon.sendToDiscussion('0123456789abcdef', { text: 'x' }),
+    /no Olvid discussion/,
+  );
+  assert.equal(olvid.state.discussionListCalls, 1);
+
+  now += 61_000;
+  await assert.rejects(daemon.sendToDiscussion('0123456789abcdef', { text: 'x' }));
+  assert.equal(olvid.state.discussionListCalls, 2);
+
+  await assert.rejects(daemon.sendToDiscussion('  ', { text: 'x' }), /no Olvid discussion code/);
+  await daemon.stop();
+});
+
+test('a message for a discussion waits in the outbox while the daemon is down', async () => {
+  const family = fakeGroup(3, 'Family');
+  const olvid = createFakeOlvid({ discussions: [family.discussion], groups: [family.group] });
+  const { daemon } = build(olvid);
+
+  await daemon.sendToDiscussion(discussionCodeOf(family.discussion.id), { text: 'Back soon' });
+  assert.equal(daemon.outbox.length, 1);
+
+  await daemon.start(config());
+
+  assert.deepEqual(
+    olvid.state.sentMessages.map((m) => [m.discussionId, m.body]),
+    [[family.discussion.id, 'Back soon']],
+  );
+  await daemon.stop();
+});
+
+test('listContacts reads the contacts afresh from the daemon', async () => {
+  const john = fakeContact(7, 'John');
+  const olvid = createFakeOlvid({ contacts: [john.contact], discussions: [john.discussion] });
+  const { daemon } = build(olvid);
+  await daemon.start(config());
+  const listingsBefore = olvid.state.contactListCalls;
+
+  assert.deepEqual(await daemon.listContacts(), [{ contactKey: contactKeyOf(7), name: 'John' }]);
+  assert.equal(olvid.state.contactListCalls, listingsBefore + 1);
+
+  await daemon.stop();
 });

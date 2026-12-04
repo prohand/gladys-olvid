@@ -45,6 +45,7 @@ import {
 } from './src/olvid/container.js';
 import { OlvidDaemon } from './src/olvid/daemon.js';
 import { shortenContactKey } from './src/olvid/identifiers.js';
+import { buildSceneActions } from './src/sceneActions.js';
 
 // Last-resort net: a promise rejected without a handler (a stray callback of a
 // library, a fire-and-forget call missing its catch) would otherwise make Node
@@ -69,8 +70,19 @@ const linkAttempts = createLinkAttemptLimiter();
 
 const daemon = new OlvidDaemon({
   // Olvid -> Gladys: the brain answers through onSendMessage below.
+  // The settings are read at each message: a change of the form applies at once.
   onIncomingMessage: (message) =>
-    handleIncomingMessage({ gladys, daemon, languages, linkAttempts }, message),
+    handleIncomingMessage(
+      {
+        gladys,
+        daemon,
+        languages,
+        linkAttempts,
+        commandPrefix: config.command_prefix,
+        ignoreUnlinked: config.ignore_unlinked_contacts,
+      },
+      message,
+    ),
   // Application-level status, shown in the Configuration screen. Distinct from
   // the container state machine: the integration can be RUNNING and still
   // unable to reach the Olvid daemon.
@@ -152,9 +164,15 @@ gladys.onSendMessage(async (contact, message) => {
 });
 
 // --- Manifest actions: buttons of the Configuration screen --------------------
-const actions = buildActions({ daemon });
+const actions = buildActions({ daemon, gladys });
 for (const [key, handler] of Object.entries(actions)) {
   gladys.onAction(key, handler);
+}
+
+// --- Scene actions: what a scene asks Olvid to do ----------------------------
+const sceneActions = buildSceneActions({ daemon });
+for (const [key, handler] of Object.entries(sceneActions)) {
+  gladys.onSceneAction(key, handler);
 }
 
 // --- Configuration updated by the user ----------------------------------------

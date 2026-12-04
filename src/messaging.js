@@ -10,6 +10,11 @@
 //     the user pastes the code shown by the Gladys UI, we relay it with
 //     `linkContact`, and from then on they talk to their home.
 //
+//     A message starting with the command prefix ("!garage open") is not
+//     for the brain: it fires the `command_received` scene trigger instead
+//     (src/commands.js) — for a linked contact only, since a scene acts on
+//     the house with the authority of a Gladys user.
+//
 //   - GLADYS -> OLVID: `onSendMessage` hands us the contact resolved by
 //     Gladys and the message to deliver — a reply of the brain, or a
 //     notification sent to that user.
@@ -17,11 +22,16 @@
 
 import { createLogger } from '@gladysassistant/integration-sdk';
 
+import { isStaleCommand, parseCommand } from './commands.js';
 import { channelText } from './i18n.js';
 import { shortenContactKey } from './olvid/identifiers.js';
 import { truncateIncoming } from './text.js';
 
 const logger = createLogger({ name: 'messaging' });
+
+// Key of the scene trigger declared in the manifest `scene_triggers`. Never
+// renamed: it is stored in every scene using it.
+export const COMMAND_TRIGGER_KEY = 'command_received';
 
 // Messages an UNLINKED contact may send in a window before being ignored.
 // Invitations are accepted automatically by default, so anybody holding the
@@ -98,13 +108,15 @@ export function looksLikeLinkCode(text) {
  * @param {object} deps.daemon - The Olvid daemon session (`sendMessage`).
  * @param {Map<string, string>} deps.languages - Contact id -> language of the linked user.
  * @param {object} [deps.linkAttempts] - Limiter of the unlinked contacts (createLinkAttemptLimiter).
+ * @param {string} [deps.commandPrefix] - The `command_prefix` of the configuration ('off' or absent: no commands).
+ * @param {boolean} [deps.ignoreUnlinked] - Answer nothing to an unlinked contact (`ignore_unlinked_contacts`).
  * @param {object} incoming - The message, as normalized by the daemon module.
  * @returns {Promise<void>} Resolves once the message has been handled.
  * @example
  * await handleIncomingMessage({ gladys, daemon, languages }, incoming);
  */
 export async function handleIncomingMessage(
-  { gladys, daemon, languages, linkAttempts = null },
+  { gladys, daemon, languages, linkAttempts = null, commandPrefix = null, ignoreUnlinked = false },
   { contactKey, contactName, text, attachmentsCount, receivedAt },
 ) {
   const body = (text ?? '').trim();
@@ -118,6 +130,27 @@ export async function handleIncomingMessage(
   const language = languages.get(contactKey) ?? null;
   const reply = (key, params) =>
     daemon.sendMessage(contactKey, { text: channelText(key, language, params) });
+
+  const command = parseCommand(body, commandPrefix);
+  if (command) {
+    // Only an unlinked contact can be over the limit (a link resets it): keep
+    // the silence, without even asking Gladys whether it is linked.
+    if (linkAttempts?.isBlocked(contactKey)) {
+      logger.debug(`Ignoring a command of the blocked unlinked contact ${shortKey}`);
+      return;
+    }
+    const handled = await handleCommand(
+      { gladys, daemon, languages },
+      { contactKey, contactName, receivedAt, command },
+    );
+    if (handled) {
+      return;
+    }
+    // Not linked: the same answer (and the same bound) as any other message
+    // of an unlinked contact — a command is never offered to the brain.
+    await answerUnlinked({ linkAttempts, reply, ignoreUnlinked }, { contactKey, mayBeCode: false });
+    return;
+  }
 
   // A linking code is short and wordless. When the message looks like one, try
   // the linking first — a linked user typing "ok" is not held back, since an
@@ -146,15 +179,29 @@ export async function handleIncomingMessage(
     return;
   }
 
-  // Not linked (and no valid code). Over the limit: silence, so a loop of
-  // guesses gets neither a linking attempt nor an answer.
-  if (blocked) {
+  await answerUnlinked({ linkAttempts, reply, ignoreUnlinked }, { contactKey, mayBeCode });
+}
+
+// Not linked (and no valid code). Over the limit: silence, so a loop of
+// guesses gets neither a linking attempt nor an answer. With `ignoreUnlinked`
+// the attempt is still counted — the bound on code guesses holds — but never
+// answered.
+async function answerUnlinked({ linkAttempts, reply, ignoreUnlinked }, { contactKey, mayBeCode }) {
+  const shortKey = shortenContactKey(contactKey);
+  if (linkAttempts?.isBlocked(contactKey)) {
     logger.debug(
       `Ignoring the unlinked contact ${shortKey}: too many messages without a valid code`,
     );
     return;
   }
-  if (linkAttempts?.record(contactKey)) {
+  const lastAllowed = linkAttempts?.record(contactKey) ?? false;
+  if (ignoreUnlinked) {
+    logger.info(
+      `Message from the unlinked contact ${shortKey} ignored (unlinked contacts ignored)`,
+    );
+    return;
+  }
+  if (lastAllowed) {
     logger.warn(
       `The unlinked contact ${shortKey} sent ${LINK_ATTEMPTS_MAX} messages without a valid code: ` +
         `ignored for up to ${LINK_ATTEMPTS_WINDOW_MS / 60_000} min`,
@@ -164,6 +211,69 @@ export async function handleIncomingMessage(
   }
   logger.info(`Message from the unlinked contact ${shortKey}, sending the linking instructions`);
   await reply(mayBeCode ? 'link_failed' : 'not_linked');
+}
+
+/**
+ * @description Run an Olvid command: fire the `command_received` scene trigger
+ * for a linked contact, and say in the discussion what became of it.
+ *
+ * Linked or not is asked to Gladys at each command (`getContacts`), not read
+ * from the language cache: a link revoked from the Gladys UI is not notified
+ * to the integration, and a scene acts on the house. Commands are rare, the
+ * extra request is cheap.
+ * @param {object} deps - Collaborators (gladys, daemon, languages).
+ * @param {object} message - The contact, the reception time and the parsed command.
+ * @returns {Promise<boolean>} False when the contact is not linked (nothing was sent).
+ */
+async function handleCommand(
+  { gladys, daemon, languages },
+  { contactKey, contactName, receivedAt, command },
+) {
+  const shortKey = shortenContactKey(contactKey);
+  let linked;
+  try {
+    linked = (await gladys.getContacts()).find((contact) => contact.contact_id === contactKey);
+  } catch (e) {
+    logger.error(`Checking the link of ${shortKey} before a command failed: ${e.message}`);
+    await daemon.sendMessage(contactKey, {
+      text: channelText('command_failed', languages.get(contactKey) ?? null),
+    });
+    return true;
+  }
+  if (!linked?.user) {
+    languages.delete(contactKey);
+    return false;
+  }
+
+  const { user } = linked;
+  if (user.language) {
+    languages.set(contactKey, user.language);
+  }
+  const reply = (key, params) =>
+    daemon.sendMessage(contactKey, { text: channelText(key, user.language, params) });
+
+  if (isStaleCommand(receivedAt)) {
+    logger.warn(`Command "${command.command}" from ${shortKey} received too long ago: not run`);
+    await reply('command_stale', { command: command.command });
+    return true;
+  }
+
+  try {
+    await gladys.publishSceneEvent(COMMAND_TRIGGER_KEY, {
+      command: command.command,
+      arguments: command.arguments,
+      contact_name: String(contactName ?? '').slice(0, 1000),
+      user_first_name: user.first_name ?? null,
+      user_selector: user.selector ?? null,
+    });
+  } catch (e) {
+    logger.error(`Firing the command "${command.command}" failed: ${e.message}`);
+    await reply('command_failed');
+    return true;
+  }
+  logger.info(`Command "${command.command}" from ${shortKey} sent to the scenes`);
+  await reply('command_sent', { command: command.command });
+  return true;
 }
 
 async function tryPublish(

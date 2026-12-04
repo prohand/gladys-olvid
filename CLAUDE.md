@@ -44,8 +44,10 @@ src/olvid/daemon.js      OlvidDaemon: gRPC session, reconnection backoff, send/r
 src/olvid/attachments.js attachments handling
 src/olvid/photo.js       profile photo download (URL -> JPEG/PNG, bounded size and time)
 src/olvid/identifiers.js contact key helpers (shortened in logs)
-src/messaging.js         incoming message -> link code or Gladys message; contact languages
-src/actions.js           Configuration screen buttons (invitation link, link account...)
+src/messaging.js         incoming message -> link code, scene command or Gladys message; contact languages
+src/commands.js          "!garage open" -> command + arguments; stale commands (5 min) are not run
+src/actions.js           Configuration screen buttons (invitation link, list discussions...)
+src/sceneActions.js      scene_actions handlers: send_to_discussion (code -> any discussion or group)
 src/hostApi.js           while not connected to Gladys: probes the host API, logs the cause (firewall...)
 src/i18n.js, src/text.js channel texts in the contact's language, truncation
 ```
@@ -80,7 +82,21 @@ src/i18n.js, src/text.js channel texts in the contact's language, truncation
   photo comes from a URL (no file field in Gladys) and transits through `/data/tmp`, since
   `@olvid/bot-node` only uploads from a file.
 - **Unlinked contacts are rate-limited** (`createLinkAttemptLimiter`, 5 messages / 15 min,
-  then silence): invitations are accepted automatically by default.
+  then silence): invitations are accepted automatically by default. `ignore_unlinked_contacts`
+  silences them entirely, the attempts still being counted (the bound on code guesses holds).
+  Linking without the user's code is impossible by design: `linkContact()` needs it, and there
+  is no unlink nor user listing in the SDK.
+- **Commands fire the `command_received` scene trigger** (`scene_triggers`, key never renamed):
+  a message starting with `command_prefix` (`!` by default, `off` disables) never reaches the
+  brain. The core matches by equality only, hence the command word split out of the text. Linked
+  or not is asked to `getContacts()` at each command (a revocation is not notified), and a
+  caught-up command older than 5 minutes is dropped.
+- **Groups are send-only**: joined only with `accept_group_invitations` (off by default), their
+  incoming messages are ignored (no brain, no command). Scenes target a discussion by a code,
+  `encodeDiscussionCode` = sha256 of the discussion bytes identifier, 16 hex chars: stable across
+  a backup restore, never a title (anybody can name a group "Family"). The scene editor cannot
+  list discussions (dynamic selects only know devices and houses), hence the
+  `list_discussions` button.
 - User-facing text is `{ en, fr, de, es }` (channel replies: the linked user's language,
   English for another one, English + French for an unlinked contact); contact keys are
   shortened in logs.

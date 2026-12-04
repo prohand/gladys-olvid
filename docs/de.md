@@ -118,6 +118,27 @@ Verknüpfungsversuch, keine Antwort), bis die 15 Minuten vorbei sind — wer den
 Einladungslink besitzt, kann also keine Codes in einer Schleife ausprobieren.
 Du kannst eine Verknüpfung jederzeit auf derselben Seite widerrufen.
 
+Die Schaltfläche **Kontakte auflisten** zeigt jeden Olvid-Kontakt von Gladys und
+den Gladys-Benutzer, mit dem er verknüpft ist (oder „nicht verknüpft“). Sie
+meldet auch eine übrig gebliebene Verknüpfung zu einem Kontakt, den es in Olvid
+nicht mehr gibt: Widerrufe sie.
+
+### Vom Administrator kontrollierter Modus
+
+Um selbst zu entscheiden, wer mit Gladys sprechen darf:
+
+1. deaktiviere **Einladungen automatisch annehmen**: Niemand wird ohne deine
+   Zustimmung Kontakt;
+2. aktiviere **Nicht verknüpfte Kontakte ignorieren**: Gladys antwortet nicht,
+   solange ein Kontakt nicht verknüpft ist (keine Anleitung, kein Fehler);
+3. wenn jemand Gladys einlädt, klicke auf **Ausstehende Einladungen annehmen**
+   und tausche dann den 4-stelligen Code aus;
+4. erkläre der Person, dass sie in Gladys auf **Mein Konto verknüpfen** klickt
+   und den erhaltenen Code sendet: der einzige Schritt auf ihrer Seite, einmalig.
+
+Der Verknüpfungscode bleibt nötig: Er beweist, dass der Gladys-Benutzer
+einverstanden ist, dass ein Olvid-Kontakt in seinem Namen spricht.
+
 ## Verwendung
 
 - Frage in natürlicher Sprache: „Wie warm ist es im Wohnzimmer?“, „Schalte
@@ -131,7 +152,65 @@ Du kannst eine Verknüpfung jederzeit auf derselben Seite widerrufen.
 
 **Gruppen**unterhaltungen werden bewusst ignoriert: Eine eingehende Nachricht
 spricht mit der Autorität des verknüpften Benutzers, was nur unter vier Augen
-sinnvoll ist.
+sinnvoll ist. Gladys kann aber in eine Gruppe **schreiben** (siehe unten).
+
+## Befehle für Szenen
+
+Eine Nachricht, die mit **`!`** beginnt, geht nicht an den Assistenten: Sie ist
+ein **Befehl**, der deine Szenen startet.
+
+1. erstelle eine Szene mit dem Auslöser **Olvid-Befehl empfangen** (Kategorie
+   Integrationen);
+2. gib im Feld **Befehl** das erwartete Wort ein, ohne `!` und kleingeschrieben:
+   `garage`;
+3. sende in Olvid `!garage auf`. Gladys antwortet „Befehl „garage“ an deine
+   Szenen übermittelt.“.
+
+Gut zu wissen:
+
+- das Wort wird kleingeschrieben: `!Garage` und `!garage` sind derselbe Befehl;
+- ein leeres Feld **Befehl** nimmt jeden Befehl an;
+- die Szene kann diese Werte lesen: den Befehl, den **Text nach dem Befehl**
+  (`auf`), den Namen des Olvid-Kontakts, den Vornamen und den Selektor des
+  Gladys-Benutzers;
+- nur **verknüpfte Konten** können Befehle senden. Die Verknüpfung wird bei
+  jedem Befehl bei Gladys geprüft: Eine widerrufene Verknüpfung sperrt den
+  Zugang sofort;
+- ein Befehl, der **mehr als 5 Minuten** vor seiner Verarbeitung empfangen
+  wurde (Gladys oder die Integration waren gestoppt), wird nicht ausgeführt:
+  Das Garagentor eine Stunde zu spät zu öffnen, wäre schlimmer als nichts zu
+  tun. Gladys teilt es dir mit;
+- im Feld **Präfix der Szenenbefehle** wählst du `!`, `/` oder `#`, oder du
+  schaltest die Befehle ab („Keine Befehle“): Dann gehen alle Nachrichten an
+  den Assistenten.
+
+## In eine Unterhaltung oder Gruppe schreiben
+
+Die Szenenaktion **In eine Olvid-Unterhaltung senden** schreibt eine Nachricht
+in jede Unterhaltung von Gladys: einen Olvid-Kontakt (auch ohne Gladys-Konto)
+oder eine **Gruppe** (Familie, Ankündigungen…).
+
+1. für eine Gruppe aktivierst du zuerst **Olvid-Gruppen beitreten** in der
+   Konfiguration und lädst Gladys dann aus deiner App in die Gruppe ein. Ist die
+   automatische Annahme deaktiviert, klicke auf **Ausstehende Einladungen
+   annehmen**;
+2. klicke auf **Unterhaltungen auflisten**: Jede Unterhaltung hat einen
+   16-stelligen **Code**, zum Beispiel `Familie (Gruppe) — Code: 3f9a2c1b7d4e8a01`;
+3. füge in der Szene die Aktion **In eine Olvid-Unterhaltung senden** hinzu,
+   füge den Code ein und schreibe die Nachricht (Szenenvariablen sind erlaubt).
+
+Gut zu wissen:
+
+- der Code ändert sich nicht, wenn der Daemon aus einer Sicherung
+  wiederhergestellt wird. Es wird ein Code statt des Gruppennamens verwendet,
+  weil jeder eine Gruppe „Familie“ erstellen kann;
+- Gladys **hört nicht** auf Gruppen: keine Frage an den Assistenten, kein
+  Befehl. Die in einer Gruppe geschriebenen Nachrichten werden ignoriert;
+- in einer schreibgeschützten Gruppe schreiben nur die Administratoren: Mache
+  Gladys zum Administrator, sonst zeigt die Liste „schreibgeschützt“ und die
+  Aktion schlägt fehl;
+- ist der Daemon gestoppt, wartet die Nachricht bis zu 5 Minuten, wie die
+  anderen Benachrichtigungen.
 
 ## Einen eigenen Daemon verwenden (fortgeschritten)
 
