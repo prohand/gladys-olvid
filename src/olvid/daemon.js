@@ -28,7 +28,7 @@ import { create } from '@bufbuild/protobuf';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { OlvidAdminClient, OlvidClient, datatypes } from '@olvid/bot-node';
 
-import { isManagedDaemon } from '../config.js';
+import { isManagedDaemon, usesOwnClientKey } from '../config.js';
 import { decodeImageAttachment } from './attachments.js';
 import {
   encodeContactKey,
@@ -329,6 +329,50 @@ export class OlvidDaemon {
     const config = this.config;
     const daemonUrl = config.daemon_url;
 
+    // The user's own profile, opened with its client key: the key already
+    // names the profile, so there is nothing to provision and no admin key.
+    const { identity: provisioned, clientKey } = usesOwnClientKey(config)
+      ? { identity: null, clientKey: config.external_client_key }
+      : await this.provision(config);
+
+    const client = this.createClient({ daemonUrl, clientKey });
+    let identity = provisioned;
+    try {
+      await this.rpc(client.authenticationTest(), 'authentication');
+      identity ??= await this.rpc(client.identityGet(), 'profile of the client key');
+    } catch (e) {
+      stopClient(client);
+      throw e;
+    }
+
+    if (generation !== this.generation) {
+      // Replaced while we were waiting on the daemon: never install this one.
+      stopClient(client);
+      throw new Error('connection attempt replaced by a newer one');
+    }
+    this.client = client;
+    this.identity = identity;
+
+    this.watchClientStop(client);
+    await this.applyIdentitySettings();
+    await this.applyProfileNameOnConnect();
+    await this.refreshContacts();
+    this.subscribe();
+    this.startHealthChecks();
+    await this.catchUpUnreadMessages();
+  }
+
+  /**
+   * @description Pick (or create) the Olvid profile with the admin key, and
+   * the identity-scoped client key the session then works with.
+   * @param {object} config - Configuration of the session.
+   * @returns {Promise<{identity: object, clientKey: string}>} The profile and its key.
+   * @example
+   * const { identity, clientKey } = await this.provision(config);
+   */
+  async provision(config) {
+    const daemonUrl = config.daemon_url;
+
     // 1) The admin key drives the daemon itself (profiles, client keys).
     const adminClient = this.createAdminClient({
       daemonUrl,
@@ -351,30 +395,7 @@ export class OlvidDaemon {
       // outcome, or every retry against a failing daemon would leave one behind.
       stopClient(adminClient);
     }
-
-    const client = this.createClient({ daemonUrl, clientKey });
-    try {
-      await this.rpc(client.authenticationTest(), 'authentication');
-    } catch (e) {
-      stopClient(client);
-      throw e;
-    }
-
-    if (generation !== this.generation) {
-      // Replaced while we were waiting on the daemon: never install this one.
-      stopClient(client);
-      throw new Error('connection attempt replaced by a newer one');
-    }
-    this.client = client;
-    this.identity = identity;
-
-    this.watchClientStop(client);
-    await this.applyIdentitySettings();
-    await this.applyProfileNameOnConnect();
-    await this.refreshContacts();
-    this.subscribe();
-    this.startHealthChecks();
-    await this.catchUpUnreadMessages();
+    return { identity, clientKey };
   }
 
   /**

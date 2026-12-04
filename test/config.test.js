@@ -10,6 +10,7 @@ import {
   normalizeConfig,
   requiresReconnect,
   shouldRestartSession,
+  usesOwnClientKey,
 } from '../src/config.js';
 
 test('normalizeConfig returns the defaults, plus the internal keys', () => {
@@ -74,12 +75,33 @@ test('a managed daemon needs no configuration at all', () => {
   assert.equal(isConfigured(normalizeConfig()), true);
 });
 
-test('an external daemon requires its URL and its admin key', () => {
+test('an external daemon requires its URL and one key: client or admin', () => {
   const external = (raw) => isConfigured(normalizeConfig({ daemon_mode: 'external', ...raw }));
   assert.equal(external({}), false);
   assert.equal(external({ daemon_url: 'http://olvid-daemon:50051' }), false);
   assert.equal(external({ admin_client_key: 'k' }), false);
+  assert.equal(external({ external_client_key: 'k' }), false);
   assert.equal(external({ daemon_url: 'http://olvid-daemon:50051', admin_client_key: 'k' }), true);
+  // A client key alone opens its profile: no admin key needed (#42).
+  assert.equal(
+    external({ daemon_url: 'http://olvid-daemon:50051', external_client_key: '  k  ' }),
+    true,
+  );
+});
+
+test('the client key of the form is only used with an external daemon', () => {
+  assert.equal(
+    usesOwnClientKey(normalizeConfig({ daemon_mode: 'external', external_client_key: 'k' })),
+    true,
+  );
+  assert.equal(usesOwnClientKey(normalizeConfig({ daemon_mode: 'external' })), false);
+  // Left over in the form after switching back: the managed daemon ignores it.
+  assert.equal(usesOwnClientKey(normalizeConfig({ external_client_key: 'k' })), false);
+  // The key Gladys minted itself is not the user's.
+  assert.equal(
+    usesOwnClientKey(normalizeConfig({ daemon_mode: 'external', client_key: 'minted' })),
+    false,
+  );
 });
 
 test('requiresReconnect only fires on the keys that define the session', () => {
@@ -87,6 +109,10 @@ test('requiresReconnect only fires on the keys that define the session', () => {
   assert.equal(requiresReconnect(base, normalizeConfig({ admin_client_key: 'k2' })), true);
   assert.equal(
     requiresReconnect(base, normalizeConfig({ admin_client_key: 'k', identity_id: 4 })),
+    true,
+  );
+  assert.equal(
+    requiresReconnect(base, normalizeConfig({ admin_client_key: 'k', external_client_key: 'c' })),
     true,
   );
   // Switching who runs the daemon is a different daemon: rebuild the session.

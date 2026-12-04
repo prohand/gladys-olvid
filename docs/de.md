@@ -220,11 +220,19 @@ möchtest —, stelle das Feld **Olvid-Daemon** auf „Mein eigener Daemon“ um
 und fülle dann den letzten Abschnitt der Seite aus, **Nur für meinen eigenen
 Daemon**:
 
-| Feld                   | Wert                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| URL des Olvid-Daemons  | `http://olvid-daemon:50051`                                                     |
-| Admin-Client-Schlüssel | der Wert von `OLVID_ADMIN_CLIENT_KEY_GLADYS`                                    |
-| Nummer des Profils     | `0` (Gladys nimmt das erste Profil oder erstellt eines) oder das zu verwendende |
+1. **URL des Olvid-Daemons**: `http://olvid-daemon:50051` (die gRPC-Adresse
+   deines Daemons).
+2. Dann **einen** dieser beiden Schlüssel:
+   - **Client-Schlüssel** (am einfachsten): der Client-Schlüssel eines
+     Olvid-Profils, das du auf deinem Daemon erstellt hast (zum Beispiel mit
+     seiner CLI). Gladys erreicht dann nur dieses Profil, und sonst ist nichts
+     nötig: Lass den Admin-Schlüssel und die Nummer des Profils leer.
+   - **Admin-Client-Schlüssel**: der Wert von `OLVID_ADMIN_CLIENT_KEY_GLADYS`.
+     Gladys wählt damit ein Profil (die **Nummer des Profils**: `0` nimmt das
+     erste oder erstellt eines, wenn der Daemon leer ist) und erzeugt einen
+     eigenen Client-Schlüssel.
+
+Sind beide Schlüssel ausgefüllt, wird der Client-Schlüssel verwendet.
 
 Auf deinem eigenen Daemon behält ein bestehendes Profil seinen Namen: Gladys
 benennt es nur um, wenn du Vor- oder Nachname im Formular änderst.
@@ -264,7 +272,7 @@ services:
 | „Der Olvid-Daemon hat das Profil von Gladys verloren…“                            | Der Daemon ist mit einem leeren Datenordner gestartet: Die bisherige Olvid-Identität ist weg, eine neue wurde erstellt. Deine Kontakte müssen Gladys erneut einladen. Übliche Ursache: Der Datenordner des Daemons wurde beim Neuerstellen seines Containers nicht aufbewahrt (siehe nächste Zeile).                                                         |
 | „Die Daten des Olvid-Daemons werden nicht im Ordner der Integration gespeichert…“ | Das Volume `/daemon/data` des Daemons wird nicht aus den Daten der Integration eingebunden: Die Olvid-Identität verschwindet mit dem Container. Aktualisiere Gladys und installiere die Integration dann neu.                                                                                                                                                |
 | „Olvid-Daemon nicht erreichbar“                                                   | Der Daemon ist noch nicht fertig gestartet (die Integration versucht es von selbst erneut). Mit deinem eigenen Daemon: URL oder Docker-Netzwerk.                                                                                                                                                                                                             |
-| `unauthenticated` beim Verbindungstest                                            | Mit deinem eigenen Daemon: Der Admin-Client-Schlüssel stimmt nicht mit dem des Daemon-Containers überein.                                                                                                                                                                                                                                                    |
+| `unauthenticated` beim Verbindungstest                                            | Mit deinem eigenen Daemon: Der Client-Schlüssel (oder der Admin-Schlüssel) ist falsch oder gehört zu einem anderen Daemon.                                                                                                                                                                                                                                   |
 | Die Einladung hängt fest                                                          | Der 4-stellige Code wurde nicht in beide Richtungen ausgetauscht (Aktionen „Laufende Einladungen“ und „Einladung bestätigen“).                                                                                                                                                                                                                               |
 | „Dein Olvid-Konto ist noch nicht mit Gladys verknüpft“                            | Der Verknüpfungscode wurde nie gesendet oder ist abgelaufen (15 Minuten).                                                                                                                                                                                                                                                                                    |
 | Nach einem Neustart kommt nichts an                                               | Offline empfangene Nachrichten werden beim Start erneut verarbeitet; prüfe die Protokolle der Integration.                                                                                                                                                                                                                                                   |

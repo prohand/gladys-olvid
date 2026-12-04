@@ -214,11 +214,19 @@ d'autres bots, ou que vous voulez maîtriser sa version et ses sauvegardes —
 passez le champ **Démon Olvid** sur « Mon propre démon », puis remplissez la
 dernière section de la page, **Uniquement pour mon propre démon** :
 
-| Champ              | Valeur                                                                  |
-| ------------------ | ----------------------------------------------------------------------- |
-| URL du démon Olvid | `http://olvid-daemon:50051`                                             |
-| Clé client admin   | la valeur de `OLVID_ADMIN_CLIENT_KEY_GLADYS`                            |
-| Numéro du profil   | `0` (Gladys prend le premier profil, ou en crée un) ou celui à utiliser |
+1. **URL du démon Olvid** : `http://olvid-daemon:50051` (l'adresse gRPC de
+   votre démon).
+2. Puis **une** de ces deux clés :
+   - **Clé client** (le plus simple) : la clé client d'un profil Olvid que vous
+     avez créé sur votre démon (par exemple avec son CLI). Gladys n'accède
+     alors qu'à ce profil, et rien d'autre n'est nécessaire : laissez vides la
+     clé admin et le numéro du profil.
+   - **Clé client admin** : la valeur de `OLVID_ADMIN_CLIENT_KEY_GLADYS`.
+     Gladys s'en sert pour choisir un profil (le **Numéro du profil** : `0`
+     prend le premier, ou en crée un si le démon est vide) et créer sa propre
+     clé client.
+
+Si les deux clés sont remplies, c'est la clé client qui est utilisée.
 
 Sur votre propre démon, le nom d'un profil existant est gardé : Gladys ne le
 renomme que si vous changez le prénom ou le nom dans le formulaire.
@@ -257,7 +265,7 @@ services:
 | « Le démon Olvid a perdu le profil de Gladys… »                                       | Le démon a démarré avec un dossier de données vide : l'ancienne identité Olvid est perdue et une nouvelle a été créée. Vos contacts doivent inviter Gladys à nouveau. Cause habituelle : le dossier de données du démon n'a pas été conservé à la recréation de son conteneur (voir la ligne suivante).               |
 | « Les données du démon Olvid ne sont pas stockées dans le dossier de l'intégration… » | Le volume `/daemon/data` du démon n'est pas monté depuis les données de l'intégration : l'identité Olvid disparaît avec le conteneur. Mettez Gladys à jour, puis réinstallez l'intégration.                                                                                                                           |
 | « Démon Olvid injoignable »                                                           | Le démon n'a pas fini de démarrer (l'intégration réessaie toute seule). En mode « mon propre démon » : URL ou réseau Docker.                                                                                                                                                                                          |
-| `unauthenticated` au test de connexion                                                | Mode « mon propre démon » : la clé client admin ne correspond pas à celle du conteneur du démon.                                                                                                                                                                                                                      |
+| `unauthenticated` au test de connexion                                                | Mode « mon propre démon » : la clé client (ou la clé admin) est fausse, ou appartient à un autre démon.                                                                                                                                                                                                               |
 | L'invitation reste bloquée                                                            | Le code à 4 chiffres n'a pas été échangé des deux côtés (actions « Invitations » et « Valider »).                                                                                                                                                                                                                     |
 | « Votre compte Olvid n'est pas encore lié »                                           | Le code de liaison n'a pas été envoyé, ou il a expiré (15 minutes).                                                                                                                                                                                                                                                   |
 | Rien n'arrive après un redémarrage                                                    | Les messages reçus hors ligne sont rejoués au démarrage ; vérifiez les logs de l'intégration.                                                                                                                                                                                                                         |

@@ -63,8 +63,11 @@ src/i18n.js, src/text.js channel texts in the contact's language, truncation
   stored outside `config_schema` (`INTERNAL_CONFIG_KEYS`) via `gladys.setConfig()` — never shown
   in the UI, never logged. `setConfig` does not echo back through `onConfigUpdated`, so
   `saveInternalConfig` also updates the in-memory config.
-- **"My own daemon" mode** takes a URL and an admin key from the form instead; switching mode
-  stops the managed container.
+- **"My own daemon" mode** takes a URL and ONE key from the form: the client key of a profile
+  the user created (`external_client_key`, `usesOwnClientKey`: no admin client at all, the
+  profile is the key's) or the admin key (provisioning as for the managed daemon). The client
+  key wins when both are set. Choosing this mode stops the managed container, even while the
+  form is still incomplete.
 - **Linking**: an unlinked contact sends the short code Gladys shows; `gladys.linkContact()`
   ties the Olvid contact to the Gladys user, whose language is then used for replies. A 404 from
   `publishMessage` means "not linked".
