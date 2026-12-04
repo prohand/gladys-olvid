@@ -109,6 +109,26 @@ ignores that discussion (no linking attempt, no answer) until the 15 minutes are
 over — anybody holding the invitation link cannot try codes in a loop. You can
 revoke a link at any time from the same page.
 
+The **List the contacts** button shows every Olvid contact of Gladys and the
+Gladys user it is linked to (or "not linked"). It also flags a link left behind
+for a contact that no longer exists in Olvid: revoke it.
+
+### Administrator-controlled mode
+
+To decide yourself who can talk to Gladys:
+
+1. turn off **Accept invitations automatically**: nobody becomes a contact
+   without your approval;
+2. turn on **Ignore unlinked contacts**: Gladys answers nothing until a contact
+   is linked (no instructions, no error);
+3. when someone invites Gladys, click **Accept pending invitations**, then
+   exchange the 4-digit code;
+4. tell them to click **Link my account** in Gladys and send the code they get:
+   that is the only step on their side, once.
+
+The linking code is still needed: it is what proves the Gladys user agrees that
+an Olvid contact speaks on their behalf.
+
 ## Usage
 
 - ask in plain language: "what is the temperature in the living room?", "turn

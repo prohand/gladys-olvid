@@ -322,3 +322,46 @@ test('with the commands off, a prefixed message goes to the brain as before', as
     ['publishMessage'],
   );
 });
+
+// --- Unlinked contacts ignored (ignore_unlinked_contacts) --------------------
+
+test('with unlinked contacts ignored, an unlinked contact gets no answer at all', async () => {
+  const gladys = createFakeGladys();
+  const daemon = createFakeDaemon();
+  const linkAttempts = createLinkAttemptLimiter();
+  const deps = { gladys, daemon, languages: new Map(), linkAttempts, ignoreUnlinked: true };
+
+  await handleIncomingMessage(deps, incoming('hello Gladys'));
+  await handleIncomingMessage(deps, incoming('BADCODE1'));
+  await handleIncomingMessage({ ...deps, commandPrefix: '!' }, incoming('!garage', fresh()));
+
+  assert.equal(daemon.sent.length, 0);
+});
+
+test('with unlinked contacts ignored, the linking code still works', async () => {
+  const gladys = createFakeGladys({ codes: new Map([['AB23CD45', JOHN]]) });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), ignoreUnlinked: true },
+    incoming('AB23CD45'),
+  );
+
+  assert.match(daemon.sent[0].text, /Compte lié à John/);
+});
+
+test('with unlinked contacts ignored, code guesses are still bounded', async () => {
+  const gladys = createFakeGladys();
+  const daemon = createFakeDaemon();
+  const linkAttempts = createLinkAttemptLimiter();
+  const deps = { gladys, daemon, languages: new Map(), linkAttempts, ignoreUnlinked: true };
+
+  for (let i = 0; i < LINK_ATTEMPTS_MAX; i += 1) {
+    await handleIncomingMessage(deps, incoming(`BADCODE${i}`));
+  }
+  const linkCalls = () => gladys.calls.filter((c) => c.method === 'linkContact').length;
+  assert.equal(linkCalls(), LINK_ATTEMPTS_MAX);
+
+  await handleIncomingMessage(deps, incoming('BADCODE9'));
+  assert.equal(linkCalls(), LINK_ATTEMPTS_MAX, 'no more linking attempt once over the limit');
+});

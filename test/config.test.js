@@ -154,3 +154,8 @@ test('accept_group_invitations is off unless explicitly turned on', () => {
   );
   assert.equal(normalizeConfig({ accept_group_invitations: true }).accept_group_invitations, true);
 });
+
+test('ignore_unlinked_contacts is off unless explicitly turned on', () => {
+  assert.equal(normalizeConfig().ignore_unlinked_contacts, false);
+  assert.equal(normalizeConfig({ ignore_unlinked_contacts: true }).ignore_unlinked_contacts, true);
+});

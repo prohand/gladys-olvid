@@ -116,6 +116,26 @@ ninguna respuesta) hasta que pasen los 15 minutos — quien tenga el enlace de
 invitación no puede probar códigos en bucle. Puede revocar una vinculación en
 cualquier momento desde la misma página.
 
+El botón **Listar los contactos** muestra cada contacto de Olvid de Gladys y el
+usuario de Gladys al que está vinculado (o «no vinculado»). También señala un
+vínculo que quedó para un contacto que ya no existe en Olvid: revóquelo.
+
+### Modo controlado por el administrador
+
+Para decidir usted mismo quién puede hablar con Gladys:
+
+1. desactive **Aceptar invitaciones automáticamente**: nadie se convierte en
+   contacto sin su aprobación;
+2. active **Ignorar los contactos no vinculados**: Gladys no responde nada
+   mientras un contacto no esté vinculado (ni instrucciones ni errores);
+3. cuando alguien invite a Gladys, pulse **Aceptar las invitaciones
+   pendientes** y luego intercambie el código de 4 cifras;
+4. explíquele que pulse **Vincular mi cuenta** en Gladys y envíe el código que
+   recibe: es el único paso por su parte, una sola vez.
+
+El código de vinculación sigue siendo necesario: es lo que prueba que el usuario
+de Gladys acepta que un contacto de Olvid hable en su nombre.
+
 ## Uso
 
 - pregunte en lenguaje natural: «¿qué temperatura hace en el salón?», «enciende

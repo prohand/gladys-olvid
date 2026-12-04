@@ -940,3 +940,16 @@ test('a message for a discussion waits in the outbox while the daemon is down', 
   );
   await daemon.stop();
 });
+
+test('listContacts reads the contacts afresh from the daemon', async () => {
+  const john = fakeContact(7, 'John');
+  const olvid = createFakeOlvid({ contacts: [john.contact], discussions: [john.discussion] });
+  const { daemon } = build(olvid);
+  await daemon.start(config());
+  const listingsBefore = olvid.state.contactListCalls;
+
+  assert.deepEqual(await daemon.listContacts(), [{ contactKey: contactKeyOf(7), name: 'John' }]);
+  assert.equal(olvid.state.contactListCalls, listingsBefore + 1);
+
+  await daemon.stop();
+});

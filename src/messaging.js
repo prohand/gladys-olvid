@@ -109,13 +109,14 @@ export function looksLikeLinkCode(text) {
  * @param {Map<string, string>} deps.languages - Contact id -> language of the linked user.
  * @param {object} [deps.linkAttempts] - Limiter of the unlinked contacts (createLinkAttemptLimiter).
  * @param {string} [deps.commandPrefix] - The `command_prefix` of the configuration ('off' or absent: no commands).
+ * @param {boolean} [deps.ignoreUnlinked] - Answer nothing to an unlinked contact (`ignore_unlinked_contacts`).
  * @param {object} incoming - The message, as normalized by the daemon module.
  * @returns {Promise<void>} Resolves once the message has been handled.
  * @example
  * await handleIncomingMessage({ gladys, daemon, languages }, incoming);
  */
 export async function handleIncomingMessage(
-  { gladys, daemon, languages, linkAttempts = null, commandPrefix = null },
+  { gladys, daemon, languages, linkAttempts = null, commandPrefix = null, ignoreUnlinked = false },
   { contactKey, contactName, text, attachmentsCount, receivedAt },
 ) {
   const body = (text ?? '').trim();
@@ -147,7 +148,7 @@ export async function handleIncomingMessage(
     }
     // Not linked: the same answer (and the same bound) as any other message
     // of an unlinked contact — a command is never offered to the brain.
-    await answerUnlinked({ linkAttempts, reply }, { contactKey, mayBeCode: false });
+    await answerUnlinked({ linkAttempts, reply, ignoreUnlinked }, { contactKey, mayBeCode: false });
     return;
   }
 
@@ -178,12 +179,14 @@ export async function handleIncomingMessage(
     return;
   }
 
-  await answerUnlinked({ linkAttempts, reply }, { contactKey, mayBeCode });
+  await answerUnlinked({ linkAttempts, reply, ignoreUnlinked }, { contactKey, mayBeCode });
 }
 
 // Not linked (and no valid code). Over the limit: silence, so a loop of
-// guesses gets neither a linking attempt nor an answer.
-async function answerUnlinked({ linkAttempts, reply }, { contactKey, mayBeCode }) {
+// guesses gets neither a linking attempt nor an answer. With `ignoreUnlinked`
+// the attempt is still counted — the bound on code guesses holds — but never
+// answered.
+async function answerUnlinked({ linkAttempts, reply, ignoreUnlinked }, { contactKey, mayBeCode }) {
   const shortKey = shortenContactKey(contactKey);
   if (linkAttempts?.isBlocked(contactKey)) {
     logger.debug(
@@ -191,7 +194,14 @@ async function answerUnlinked({ linkAttempts, reply }, { contactKey, mayBeCode }
     );
     return;
   }
-  if (linkAttempts?.record(contactKey)) {
+  const lastAllowed = linkAttempts?.record(contactKey) ?? false;
+  if (ignoreUnlinked) {
+    logger.info(
+      `Message from the unlinked contact ${shortKey} ignored (unlinked contacts ignored)`,
+    );
+    return;
+  }
+  if (lastAllowed) {
     logger.warn(
       `The unlinked contact ${shortKey} sent ${LINK_ATTEMPTS_MAX} messages without a valid code: ` +
         `ignored for up to ${LINK_ATTEMPTS_WINDOW_MS / 60_000} min`,

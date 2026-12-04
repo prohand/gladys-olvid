@@ -323,6 +323,24 @@
       "default": false
     },
     {
+      "key": "ignore_unlinked_contacts",
+      "type": "boolean",
+      "label": {
+        "en": "Ignore unlinked contacts",
+        "fr": "Ignorer les contacts non liés",
+        "de": "Nicht verknüpfte Kontakte ignorieren",
+        "es": "Ignorar los contactos no vinculados"
+      },
+      "description": {
+        "en": "Gladys answers nothing to an Olvid contact not linked to a Gladys user: no instructions, no error. Sending the linking code still works. Useful when you accept the contacts yourself and tell them how to link.",
+        "fr": "Gladys ne répond rien à un contact Olvid qui n'est pas lié à un utilisateur Gladys : ni instructions, ni erreur. L'envoi du code de liaison fonctionne toujours. Utile si vous acceptez vous-même les contacts et leur expliquez comment se lier.",
+        "de": "Gladys antwortet einem Olvid-Kontakt, der mit keinem Gladys-Benutzer verknüpft ist, gar nicht: keine Anleitung, kein Fehler. Das Senden des Verknüpfungscodes funktioniert weiterhin. Nützlich, wenn du die Kontakte selbst annimmst und ihnen das Verknüpfen erklärst.",
+        "es": "Gladys no responde nada a un contacto de Olvid que no está vinculado a un usuario de Gladys: ni instrucciones ni errores. El envío del código de vinculación sigue funcionando. Útil si usted mismo acepta los contactos y les explica cómo vincularse."
+      },
+      "required": false,
+      "default": false
+    },
+    {
       "key": "message_retention_days",
       "type": "number",
       "label": {
@@ -593,6 +611,22 @@
           "min": 0
         }
       ]
+    },
+    {
+      "key": "list_contacts",
+      "label": {
+        "en": "List the contacts",
+        "fr": "Lister les contacts",
+        "de": "Kontakte auflisten",
+        "es": "Listar los contactos"
+      },
+      "description": {
+        "en": "The Olvid contacts of Gladys, and the Gladys user each one is linked to.",
+        "fr": "Les contacts Olvid de Gladys, et l'utilisateur Gladys auquel chacun est lié.",
+        "de": "Die Olvid-Kontakte von Gladys und der Gladys-Benutzer, mit dem jeder verknüpft ist.",
+        "es": "Los contactos de Olvid de Gladys y el usuario de Gladys al que está vinculado cada uno."
+      },
+      "timeout_seconds": 30
     },
     {
       "key": "list_discussions",

@@ -82,7 +82,10 @@ src/i18n.js, src/text.js channel texts in the contact's language, truncation
   photo comes from a URL (no file field in Gladys) and transits through `/data/tmp`, since
   `@olvid/bot-node` only uploads from a file.
 - **Unlinked contacts are rate-limited** (`createLinkAttemptLimiter`, 5 messages / 15 min,
-  then silence): invitations are accepted automatically by default.
+  then silence): invitations are accepted automatically by default. `ignore_unlinked_contacts`
+  silences them entirely, the attempts still being counted (the bound on code guesses holds).
+  Linking without the user's code is impossible by design: `linkContact()` needs it, and there
+  is no unlink nor user listing in the SDK.
 - **Commands fire the `command_received` scene trigger** (`scene_triggers`, key never renamed):
   a message starting with `command_prefix` (`!` by default, `off` disables) never reaches the
   brain. The core matches by equality only, hence the command word split out of the text. Linked

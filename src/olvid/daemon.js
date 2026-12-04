@@ -735,6 +735,22 @@ export class OlvidDaemon {
     logger.info(`${this.contactIdByKey.size} Olvid contact(s) known by this profile`);
   }
 
+  /**
+   * @description The Olvid contacts of the profile, read afresh from the
+   * daemon (button "List the contacts": who can talk to Gladys at all).
+   * @returns {Promise<Array<{ contactKey: string, name: string }>>} The contacts.
+   * @example
+   * const contacts = await daemon.listContacts();
+   */
+  async listContacts() {
+    this.assertConnected();
+    await this.refreshContacts();
+    return [...this.contactIdByKey].map(([contactKey, contactId]) => ({
+      contactKey,
+      name: this.contactNameById.get(String(contactId)) ?? '',
+    }));
+  }
+
   async rememberContact(contact) {
     const bytesIdentifier = await this.rpc(
       this.client.contactGetBytesIdentifier({ contactId: contact.id }),

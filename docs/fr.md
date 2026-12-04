@@ -114,6 +114,26 @@ aucune réponse) jusqu'à la fin des 15 minutes — quiconque détient le lien
 d'invitation ne peut pas essayer des codes en boucle. Vous pouvez révoquer un
 lien à tout moment depuis la même page.
 
+Le bouton **Lister les contacts** montre chaque contact Olvid de Gladys et
+l'utilisateur Gladys auquel il est lié (ou « non lié »). Il signale aussi un
+lien resté vers un contact qui n'existe plus dans Olvid : révoquez-le.
+
+### Mode contrôlé par l'administrateur
+
+Pour décider vous-même qui peut parler à Gladys :
+
+1. désactivez **Accepter automatiquement les invitations** : personne ne
+   devient contact sans votre accord ;
+2. activez **Ignorer les contacts non liés** : Gladys ne répond rien tant qu'un
+   contact n'est pas lié (pas d'instructions, pas d'erreur) ;
+3. quand quelqu'un invite Gladys, cliquez sur **Accepter les invitations en
+   attente**, puis échangez le code à 4 chiffres ;
+4. expliquez-lui de cliquer sur **Lier mon compte** dans Gladys et d'envoyer le
+   code reçu : c'est la seule étape de son côté, une seule fois.
+
+Le code de liaison reste nécessaire : c'est lui qui prouve que l'utilisateur
+Gladys est d'accord pour qu'un contact Olvid parle en son nom.
+
 ## Utilisation
 
 - posez vos questions en langage naturel : « quelle est la température du

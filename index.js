@@ -70,10 +70,17 @@ const linkAttempts = createLinkAttemptLimiter();
 
 const daemon = new OlvidDaemon({
   // Olvid -> Gladys: the brain answers through onSendMessage below.
-  // The prefix is read at each message: a change of the form applies at once.
+  // The settings are read at each message: a change of the form applies at once.
   onIncomingMessage: (message) =>
     handleIncomingMessage(
-      { gladys, daemon, languages, linkAttempts, commandPrefix: config.command_prefix },
+      {
+        gladys,
+        daemon,
+        languages,
+        linkAttempts,
+        commandPrefix: config.command_prefix,
+        ignoreUnlinked: config.ignore_unlinked_contacts,
+      },
       message,
     ),
   // Application-level status, shown in the Configuration screen. Distinct from
@@ -157,7 +164,7 @@ gladys.onSendMessage(async (contact, message) => {
 });
 
 // --- Manifest actions: buttons of the Configuration screen --------------------
-const actions = buildActions({ daemon });
+const actions = buildActions({ daemon, gladys });
 for (const [key, handler] of Object.entries(actions)) {
   gladys.onAction(key, handler);
 }

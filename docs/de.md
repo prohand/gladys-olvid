@@ -118,6 +118,27 @@ Verknüpfungsversuch, keine Antwort), bis die 15 Minuten vorbei sind — wer den
 Einladungslink besitzt, kann also keine Codes in einer Schleife ausprobieren.
 Du kannst eine Verknüpfung jederzeit auf derselben Seite widerrufen.
 
+Die Schaltfläche **Kontakte auflisten** zeigt jeden Olvid-Kontakt von Gladys und
+den Gladys-Benutzer, mit dem er verknüpft ist (oder „nicht verknüpft“). Sie
+meldet auch eine übrig gebliebene Verknüpfung zu einem Kontakt, den es in Olvid
+nicht mehr gibt: Widerrufe sie.
+
+### Vom Administrator kontrollierter Modus
+
+Um selbst zu entscheiden, wer mit Gladys sprechen darf:
+
+1. deaktiviere **Einladungen automatisch annehmen**: Niemand wird ohne deine
+   Zustimmung Kontakt;
+2. aktiviere **Nicht verknüpfte Kontakte ignorieren**: Gladys antwortet nicht,
+   solange ein Kontakt nicht verknüpft ist (keine Anleitung, kein Fehler);
+3. wenn jemand Gladys einlädt, klicke auf **Ausstehende Einladungen annehmen**
+   und tausche dann den 4-stelligen Code aus;
+4. erkläre der Person, dass sie in Gladys auf **Mein Konto verknüpfen** klickt
+   und den erhaltenen Code sendet: der einzige Schritt auf ihrer Seite, einmalig.
+
+Der Verknüpfungscode bleibt nötig: Er beweist, dass der Gladys-Benutzer
+einverstanden ist, dass ein Olvid-Kontakt in seinem Namen spricht.
+
 ## Verwendung
 
 - Frage in natürlicher Sprache: „Wie warm ist es im Wohnzimmer?“, „Schalte

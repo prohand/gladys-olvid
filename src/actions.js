@@ -13,12 +13,40 @@
 //   4. `validate_sas`     — the code displayed by the Olvid app, typed back
 //      into Gladys to complete the mutual trust.
 //
-// And `profile_photo`, the photo contacts see on the Gladys profile, and
-// `list_discussions`, the codes a scene uses to post in a discussion or a group.
+// And `profile_photo`, the photo contacts see on the Gladys profile,
+// `list_contacts`, who can talk to Gladys and which Gladys user each one is
+// linked to, and `list_discussions`, the codes a scene uses to post in a
+// discussion or a group.
 // -----------------------------------------------------------------------------
 
 import { describeOlvidError } from './olvid/daemon.js';
+import { shortenContactKey } from './olvid/identifiers.js';
 import { downloadProfilePhoto } from './olvid/photo.js';
+
+// Words of the contact list, per language of the Configuration screen.
+const CONTACT_WORDS = {
+  en: {
+    linked: (name) => `linked to ${name}`,
+    unlinked: 'not linked',
+    gone: (name) => `no longer an Olvid contact, still linked to ${name}: revoke the link`,
+  },
+  fr: {
+    linked: (name) => `lié à ${name}`,
+    unlinked: 'non lié',
+    gone: (name) => `n'est plus un contact Olvid, toujours lié à ${name} : révoquez le lien`,
+  },
+  de: {
+    linked: (name) => `verknüpft mit ${name}`,
+    unlinked: 'nicht verknüpft',
+    gone: (name) =>
+      `kein Olvid-Kontakt mehr, noch mit ${name} verknüpft: Widerrufe die Verknüpfung`,
+  },
+  es: {
+    linked: (name) => `vinculado a ${name}`,
+    unlinked: 'no vinculado',
+    gone: (name) => `ya no es un contacto de Olvid, sigue vinculado a ${name}: revoque el vínculo`,
+  },
+};
 
 // Words of the discussion list, per language of the Configuration screen.
 const DISCUSSION_WORDS = {
@@ -60,13 +88,14 @@ const SAS_TO_TYPE = {
  * @description Build the action handlers, bound to the daemon session.
  * @param {object} deps - Collaborators.
  * @param {object} deps.daemon - The Olvid daemon session.
+ * @param {object} [deps.gladys] - The Gladys SDK instance (`getContacts`).
  * @param {Function} [deps.downloadPhoto] - Fetches a photo URL (seam for the tests).
  * @returns {Record<string, Function>} Handlers, keyed by manifest action key.
  * @example
  * const actions = buildActions({ daemon });
  * gladys.onAction('test_connection', actions.test_connection);
  */
-export function buildActions({ daemon, downloadPhoto = downloadProfilePhoto }) {
+export function buildActions({ daemon, gladys, downloadPhoto = downloadProfilePhoto }) {
   return {
     test_connection: async () => {
       const report = await withOlvidErrors(() => daemon.describeStatus());
@@ -157,6 +186,48 @@ export function buildActions({ daemon, downloadPhoto = downloadProfilePhoto }) {
         de: `Code für die Einladung Nr. ${target.id} (${target.displayName}) angenommen.`,
         es: `Código aceptado para la invitación n.º ${target.id} (${target.displayName}).`,
       };
+    },
+
+    // Olvid side (who is a contact) joined with the Gladys side (who is linked
+    // to which user): the one place an administrator sees both. A link whose
+    // contact left Olvid is shown too, so it can be revoked.
+    list_contacts: async () => {
+      const olvidContacts = await withOlvidErrors(() => daemon.listContacts());
+      const userByKey = new Map(
+        (await gladys.getContacts()).map((link) => [link.contact_id, link.user?.first_name]),
+      );
+      const lines = olvidContacts
+        .map(({ contactKey, name }) => ({
+          name,
+          state: userByKey.has(contactKey) ? 'linked' : 'unlinked',
+          user: userByKey.get(contactKey) ?? '',
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const known = new Set(olvidContacts.map((contact) => contact.contactKey));
+      for (const [contactKey, user] of userByKey) {
+        if (!known.has(contactKey)) {
+          lines.push({ name: shortenContactKey(contactKey), state: 'gone', user: user ?? '' });
+        }
+      }
+      if (lines.length === 0) {
+        return {
+          en: 'No Olvid contact yet: invite Gladys first.',
+          fr: "Aucun contact Olvid pour l'instant : invitez d'abord Gladys.",
+          de: 'Noch kein Olvid-Kontakt: Lade Gladys zuerst ein.',
+          es: 'Todavía no hay ningún contacto de Olvid: invite primero a Gladys.',
+        };
+      }
+      const describe = (line, language) => {
+        const words = CONTACT_WORDS[language];
+        const state = line.state === 'unlinked' ? words.unlinked : words[line.state](line.user);
+        return `${line.name} — ${state}`;
+      };
+      return Object.fromEntries(
+        Object.keys(CONTACT_WORDS).map((language) => [
+          language,
+          lines.map((line) => describe(line, language)).join('\n'),
+        ]),
+      );
     },
 
     // The scene editor cannot list the discussions itself (a dynamic select
