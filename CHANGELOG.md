@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- **Set the profile photo** now checks that the Olvid daemon really kept the photo, and shows an error instead of "Photo updated" when it did not ([#38](https://github.com/prohand/gladys-olvid/issues/38)).
+
 ## [1.6.0] - 2026-12-04
 
 - New **List the contacts** button ([#36](https://github.com/prohand/gladys-olvid/issues/36)): every Olvid contact of Gladys and the Gladys user it is linked to, plus the links left behind for a contact deleted from Olvid.

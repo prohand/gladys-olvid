@@ -687,9 +687,10 @@ export class OlvidDaemon {
   }
 
   /**
-   * @description Set the photo of the Olvid profile, the one its contacts see.
+   * @description Set the photo of the Olvid profile, the one its contacts see,
+   * and check that the daemon really kept it.
    * @param {{ payload: Uint8Array, extension: string }} photo - A JPEG or PNG image.
-   * @returns {Promise<void>} Resolves once the daemon stored it.
+   * @returns {Promise<void>} Resolves once the daemon stored it; rejects when it did not.
    * @example
    * await daemon.setProfilePhoto(await downloadProfilePhoto(url));
    */
@@ -708,7 +709,18 @@ export class OlvidDaemon {
     } finally {
       await rm(filePath, { force: true });
     }
-    logger.info('Olvid profile photo updated');
+    // The upload answering is not the photo being stored: a daemon was seen
+    // acknowledging IdentitySetPhoto and keeping no photo at all (#38), and
+    // "photo updated" was then shown for nothing. The daemon stores the photo
+    // before it answers, so the profile says right away whether it has one.
+    const identity = await this.rpc(client.identityGet(), 'profile');
+    if (!identity.hasAPhoto) {
+      logger.warn('The Olvid daemon accepted the profile photo but did not keep it');
+      throw new Error(
+        'the Olvid daemon accepted the photo but did not keep it: check the daemon logs',
+      );
+    }
+    logger.info(`Olvid profile photo updated (${extension}, ${payload.length} bytes)`);
   }
 
   /**
