@@ -133,6 +133,36 @@ Du kannst eine Verknüpfung jederzeit auf derselben Seite widerrufen.
 spricht mit der Autorität des verknüpften Benutzers, was nur unter vier Augen
 sinnvoll ist.
 
+## Befehle für Szenen
+
+Eine Nachricht, die mit **`!`** beginnt, geht nicht an den Assistenten: Sie ist
+ein **Befehl**, der deine Szenen startet.
+
+1. erstelle eine Szene mit dem Auslöser **Olvid-Befehl empfangen** (Kategorie
+   Integrationen);
+2. gib im Feld **Befehl** das erwartete Wort ein, ohne `!` und kleingeschrieben:
+   `garage`;
+3. sende in Olvid `!garage auf`. Gladys antwortet „Befehl „garage“ an deine
+   Szenen übermittelt.“.
+
+Gut zu wissen:
+
+- das Wort wird kleingeschrieben: `!Garage` und `!garage` sind derselbe Befehl;
+- ein leeres Feld **Befehl** nimmt jeden Befehl an;
+- die Szene kann diese Werte lesen: den Befehl, den **Text nach dem Befehl**
+  (`auf`), den Namen des Olvid-Kontakts, den Vornamen und den Selektor des
+  Gladys-Benutzers;
+- nur **verknüpfte Konten** können Befehle senden. Die Verknüpfung wird bei
+  jedem Befehl bei Gladys geprüft: Eine widerrufene Verknüpfung sperrt den
+  Zugang sofort;
+- ein Befehl, der **mehr als 5 Minuten** vor seiner Verarbeitung empfangen
+  wurde (Gladys oder die Integration waren gestoppt), wird nicht ausgeführt:
+  Das Garagentor eine Stunde zu spät zu öffnen, wäre schlimmer als nichts zu
+  tun. Gladys teilt es dir mit;
+- im Feld **Präfix der Szenenbefehle** wählst du `!`, `/` oder `#`, oder du
+  schaltest die Befehle ab („Keine Befehle“): Dann gehen alle Nachrichten an
+  den Assistenten.
+
 ## Einen eigenen Daemon verwenden (fortgeschritten)
 
 Wenn du **bereits** einen Olvid-Daemon betreibst — weil du ihn für andere Bots

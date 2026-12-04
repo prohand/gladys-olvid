@@ -1,8 +1,9 @@
 // -----------------------------------------------------------------------------
 // Minimal in-memory stand-ins for the two sides of the integration, for unit
-// tests: the Gladys host API (publishMessage / linkContact / getContacts) and
-// the Olvid session (sendMessage). They record their calls so a test can assert
-// what the routing decided, without a Gladys server nor an Olvid daemon.
+// tests: the Gladys host API (publishMessage / linkContact / getContacts /
+// publishSceneEvent) and the Olvid session (sendMessage). They record their
+// calls so a test can assert what the routing decided, without a Gladys server
+// nor an Olvid daemon.
 // -----------------------------------------------------------------------------
 
 /**
@@ -25,6 +26,7 @@ export function apiError(status, message = 'error') {
  * @param {Set<string>} [options.linkedContacts] - Contacts publishMessage accepts.
  * @param {Map<string, object>} [options.codes] - Valid linking codes -> Gladys user.
  * @param {Array} [options.contacts] - Answer of getContacts().
+ * @param {Error} [options.sceneEventError] - Error thrown by publishSceneEvent().
  * @returns {object} The fake, with a `calls` array.
  * @example
  * const gladys = createFakeGladys({ linkedContacts: new Set(['abc']) });
@@ -35,6 +37,7 @@ export function createFakeGladys({
   contacts = [],
   startContainerError = null,
   stopContainerError = null,
+  sceneEventError = null,
 } = {}) {
   const calls = [];
   return {
@@ -92,6 +95,14 @@ export function createFakeGladys({
     async getContacts() {
       calls.push({ method: 'getContacts' });
       return contacts;
+    },
+
+    async publishSceneEvent(key, data = {}) {
+      calls.push({ method: 'publishSceneEvent', key, data });
+      if (sceneEventError) {
+        throw sceneEventError;
+      }
+      return { success: true };
     },
   };
 }

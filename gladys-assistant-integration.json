@@ -41,6 +41,100 @@
       "cpu": 1
     }
   ],
+  "scene_triggers": [
+    {
+      "key": "command_received",
+      "label": {
+        "en": "Olvid command received",
+        "fr": "Commande Olvid reçue",
+        "de": "Olvid-Befehl empfangen",
+        "es": "Comando de Olvid recibido"
+      },
+      "description": {
+        "en": "A linked account sent a command in Olvid, such as “!garage open”.",
+        "fr": "Un compte lié a envoyé une commande dans Olvid, comme « !garage ouvre ».",
+        "de": "Ein verknüpftes Konto hat in Olvid einen Befehl gesendet, etwa „!garage auf“.",
+        "es": "Una cuenta vinculada ha enviado un comando en Olvid, como «!garaje abrir»."
+      },
+      "fields": [
+        {
+          "key": "command",
+          "type": "string",
+          "label": {
+            "en": "Command",
+            "fr": "Commande",
+            "de": "Befehl",
+            "es": "Comando"
+          },
+          "description": {
+            "en": "The word right after the prefix, in lowercase, without the prefix: “garage” for “!garage open”. Leave empty for any command.",
+            "fr": "Le mot juste après le préfixe, en minuscules, sans le préfixe : « garage » pour « !garage ouvre ». Laissez vide pour toutes les commandes.",
+            "de": "Das Wort direkt nach dem Präfix, kleingeschrieben, ohne Präfix: „garage“ für „!garage auf“. Leer lassen für jeden Befehl.",
+            "es": "La palabra justo después del prefijo, en minúsculas, sin el prefijo: «garaje» para «!garaje abrir». Déjelo vacío para cualquier comando."
+          },
+          "required": false,
+          "placeholder": {
+            "en": "garage",
+            "fr": "garage",
+            "de": "garage",
+            "es": "garaje"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "command",
+          "type": "string",
+          "label": {
+            "en": "Command",
+            "fr": "Commande",
+            "de": "Befehl",
+            "es": "Comando"
+          }
+        },
+        {
+          "key": "arguments",
+          "type": "string",
+          "label": {
+            "en": "Text after the command",
+            "fr": "Texte après la commande",
+            "de": "Text nach dem Befehl",
+            "es": "Texto después del comando"
+          }
+        },
+        {
+          "key": "contact_name",
+          "type": "string",
+          "label": {
+            "en": "Olvid contact name",
+            "fr": "Nom du contact Olvid",
+            "de": "Name des Olvid-Kontakts",
+            "es": "Nombre del contacto de Olvid"
+          }
+        },
+        {
+          "key": "user_first_name",
+          "type": "string",
+          "label": {
+            "en": "First name of the Gladys user",
+            "fr": "Prénom de l'utilisateur Gladys",
+            "de": "Vorname des Gladys-Benutzers",
+            "es": "Nombre del usuario de Gladys"
+          }
+        },
+        {
+          "key": "user_selector",
+          "type": "string",
+          "label": {
+            "en": "Selector of the Gladys user",
+            "fr": "Sélecteur de l'utilisateur Gladys",
+            "de": "Selektor des Gladys-Benutzers",
+            "es": "Selector del usuario de Gladys"
+          }
+        }
+      ]
+    }
+  ],
   "config_schema": [
     {
       "key": "intro",
@@ -175,6 +269,62 @@
       "default": 30,
       "min": 0,
       "max": 3650
+    },
+    {
+      "key": "command_prefix",
+      "type": "select",
+      "label": {
+        "en": "Prefix of the scene commands",
+        "fr": "Préfixe des commandes de scène",
+        "de": "Präfix der Szenenbefehle",
+        "es": "Prefijo de los comandos de escena"
+      },
+      "description": {
+        "en": "A message starting with this sign, such as “!garage open”, starts the scenes using the “Olvid command received” trigger instead of going to the assistant. Only linked accounts can send commands.",
+        "fr": "Un message qui commence par ce signe, comme « !garage ouvre », lance les scènes qui utilisent le déclencheur « Commande Olvid reçue » au lieu d'aller à l'assistant. Seuls les comptes liés peuvent envoyer des commandes.",
+        "de": "Eine Nachricht, die mit diesem Zeichen beginnt, etwa „!garage auf“, startet die Szenen mit dem Auslöser „Olvid-Befehl empfangen“, statt an den Assistenten zu gehen. Nur verknüpfte Konten können Befehle senden.",
+        "es": "Un mensaje que empieza por este signo, como «!garaje abrir», inicia las escenas que usan el disparador «Comando de Olvid recibido» en lugar de ir al asistente. Solo las cuentas vinculadas pueden enviar comandos."
+      },
+      "required": false,
+      "default": "!",
+      "options": [
+        {
+          "value": "!",
+          "label": {
+            "en": "!",
+            "fr": "!",
+            "de": "!",
+            "es": "!"
+          }
+        },
+        {
+          "value": "/",
+          "label": {
+            "en": "/",
+            "fr": "/",
+            "de": "/",
+            "es": "/"
+          }
+        },
+        {
+          "value": "#",
+          "label": {
+            "en": "#",
+            "fr": "#",
+            "de": "#",
+            "es": "#"
+          }
+        },
+        {
+          "value": "off",
+          "label": {
+            "en": "No commands",
+            "fr": "Pas de commandes",
+            "de": "Keine Befehle",
+            "es": "Sin comandos"
+          }
+        }
+      ]
     },
     {
       "key": "own_daemon",

@@ -9,12 +9,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 import { buildActions } from '../src/actions.js';
+import { COMMAND_PREFIXES } from '../src/commands.js';
 import { DEFAULT_CONFIG, INTERNAL_CONFIG_KEYS } from '../src/config.js';
+import { COMMAND_TRIGGER_KEY, handleIncomingMessage } from '../src/messaging.js';
 import {
   DAEMON_CONTAINER_NAME,
   DAEMON_TMP_DIR,
   MANAGED_DAEMON_URL,
 } from '../src/olvid/container.js';
+import { createFakeDaemon, createFakeGladys } from './helpers/fakeGladys.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
@@ -275,4 +278,44 @@ test('the gRPC client and the daemon image move together', async () => {
   const installed = lock.packages['node_modules/@olvid/bot-node'].version;
   assert.equal(majorMinor(declared), majorMinor(imageTag), `package.json ${declared}`);
   assert.equal(majorMinor(installed), majorMinor(imageTag), `package-lock.json ${installed}`);
+});
+
+test('the scene trigger the code fires is declared, with every key it sends', async () => {
+  const trigger = (manifest.scene_triggers ?? []).find((t) => t.key === COMMAND_TRIGGER_KEY);
+  assert.ok(trigger, `scene trigger "${COMMAND_TRIGGER_KEY}" is not declared`);
+  // Scene declarations need a core that accepts them (Gladys 5.1.0).
+  assert.ok(floorAtLeast(5, 1), 'scene_triggers requires gladys_version >= 5.1.0');
+
+  // Fire it for real, and compare what leaves with the declaration: the core
+  // silently drops an undeclared key, so a typo would only show as an empty
+  // variable in a scene.
+  const contactKey = 'AQAAAGdlbmVyaWM';
+  const gladys = createFakeGladys({
+    contacts: [{ contact_id: contactKey, user: { selector: 'john', first_name: 'John' } }],
+  });
+  await handleIncomingMessage(
+    { gladys, daemon: createFakeDaemon(), languages: new Map(), commandPrefix: '!' },
+    { contactKey, contactName: 'John', text: '!garage open', receivedAt: new Date() },
+  );
+  const { data } = gladys.calls.find((c) => c.method === 'publishSceneEvent');
+  const declared = new Set([
+    ...(trigger.fields ?? []).map((field) => field.key),
+    ...(trigger.variables ?? []).map((variable) => variable.key),
+  ]);
+  for (const key of Object.keys(data)) {
+    assert.ok(declared.has(key), `"${key}" is sent but not declared in the trigger`);
+  }
+  // The filter of the scene card is the command word.
+  assert.deepEqual(
+    trigger.fields.map((field) => field.key),
+    ['command'],
+  );
+});
+
+test('the command prefixes of the form are the ones the code accepts', () => {
+  const field = manifest.config_schema.find((f) => f.key === 'command_prefix');
+  assert.deepEqual(
+    field.options.map((option) => option.value),
+    COMMAND_PREFIXES,
+  );
 });

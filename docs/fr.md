@@ -128,6 +128,35 @@ lien à tout moment depuis la même page.
 Les discussions **de groupe** sont volontairement ignorées : un message reçu
 parle avec les droits de l'utilisateur lié, ce qui n'a de sens qu'en tête-à-tête.
 
+## Commandes pour les scènes
+
+Un message qui commence par **`!`** n'est pas envoyé à l'assistant : c'est une
+**commande** qui lance vos scènes.
+
+1. créez une scène avec le déclencheur **Commande Olvid reçue** (catégorie
+   Intégrations) ;
+2. dans le champ **Commande**, tapez le mot attendu, sans le `!` et en
+   minuscules : `garage` ;
+3. dans Olvid, envoyez `!garage ouvre`. Gladys répond « Commande « garage »
+   transmise à vos scènes. ».
+
+À savoir :
+
+- le mot est mis en minuscules : `!Garage` et `!garage` sont la même commande ;
+- un champ **Commande** vide accepte toutes les commandes ;
+- la scène peut lire ces valeurs : la commande, le **texte après la commande**
+  (`ouvre`), le nom du contact Olvid, le prénom et le sélecteur de
+  l'utilisateur Gladys ;
+- seuls les **comptes liés** peuvent envoyer des commandes. Le lien est vérifié
+  auprès de Gladys à chaque commande : un lien révoqué coupe tout de suite
+  l'accès ;
+- une commande reçue **plus de 5 minutes** avant d'être traitée (Gladys ou
+  l'intégration étaient arrêtées) n'est pas exécutée : ouvrir le garage une
+  heure trop tard serait pire que ne rien faire. Gladys vous le signale ;
+- le champ **Préfixe des commandes de scène** permet de choisir `!`, `/` ou
+  `#`, ou de couper les commandes (« Pas de commandes ») : tous les messages
+  vont alors à l'assistant.
+
 ## Utiliser votre propre démon (avancé)
 
 Si vous faites **déjà** tourner un démon Olvid — parce que vous l'utilisez pour

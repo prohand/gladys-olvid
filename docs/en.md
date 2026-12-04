@@ -122,6 +122,34 @@ revoke a link at any time from the same page.
 **Group** discussions are deliberately ignored: an incoming message speaks with
 the authority of the linked user, which only makes sense one-to-one.
 
+## Commands for scenes
+
+A message starting with **`!`** does not go to the assistant: it is a
+**command** that starts your scenes.
+
+1. create a scene with the **Olvid command received** trigger (Integrations
+   category);
+2. in the **Command** field, type the expected word, without the `!` and in
+   lowercase: `garage`;
+3. in Olvid, send `!garage open`. Gladys answers "Command “garage” sent to your
+   scenes.".
+
+Good to know:
+
+- the word is lowercased: `!Garage` and `!garage` are the same command;
+- an empty **Command** field accepts every command;
+- the scene can read these values: the command, the **text after the command**
+  (`open`), the name of the Olvid contact, the first name and the selector of
+  the Gladys user;
+- only **linked accounts** can send commands. The link is checked with Gladys
+  at every command: a revoked link cuts the access right away;
+- a command received **more than 5 minutes** before being processed (Gladys or
+  the integration were stopped) is not run: opening the garage an hour late
+  would be worse than doing nothing. Gladys tells you so;
+- the **Prefix of the scene commands** field lets you pick `!`, `/` or `#`, or
+  turn the commands off ("No commands"): every message then goes to the
+  assistant.
+
 ## Using your own daemon (advanced)
 
 If you **already** run an Olvid daemon — because you use it for other bots, or

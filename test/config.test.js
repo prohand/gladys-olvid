@@ -137,3 +137,11 @@ test('a Gladys reconnection keeps an open Olvid session with the same settings',
     true,
   );
 });
+
+test('command_prefix defaults to "!" and only takes a prefix the form offers', () => {
+  assert.equal(normalizeConfig().command_prefix, '!');
+  assert.equal(normalizeConfig({ command_prefix: '/' }).command_prefix, '/');
+  assert.equal(normalizeConfig({ command_prefix: 'off' }).command_prefix, 'off');
+  assert.equal(normalizeConfig({ command_prefix: 'a' }).command_prefix, '!');
+  assert.equal(normalizeConfig({ command_prefix: '' }).command_prefix, '!');
+});

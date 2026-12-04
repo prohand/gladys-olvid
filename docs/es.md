@@ -132,6 +132,35 @@ Las conversaciones de **grupo** se ignoran deliberadamente: un mensaje entrante
 habla con la autoridad del usuario vinculado, lo que solo tiene sentido en una
 conversación individual.
 
+## Comandos para las escenas
+
+Un mensaje que empieza por **`!`** no va al asistente: es un **comando** que
+inicia sus escenas.
+
+1. cree una escena con el disparador **Comando de Olvid recibido** (categoría
+   Integraciones);
+2. en el campo **Comando**, escriba la palabra esperada, sin el `!` y en
+   minúsculas: `garaje`;
+3. en Olvid, envíe `!garaje abrir`. Gladys responde «Comando «garaje» enviado a
+   sus escenas.».
+
+Conviene saber:
+
+- la palabra se pasa a minúsculas: `!Garaje` y `!garaje` son el mismo comando;
+- un campo **Comando** vacío acepta todos los comandos;
+- la escena puede leer estos valores: el comando, el **texto después del
+  comando** (`abrir`), el nombre del contacto de Olvid, el nombre y el selector
+  del usuario de Gladys;
+- solo las **cuentas vinculadas** pueden enviar comandos. El vínculo se
+  comprueba con Gladys en cada comando: un vínculo revocado corta el acceso de
+  inmediato;
+- un comando recibido **más de 5 minutos** antes de procesarse (Gladys o la
+  integración estaban detenidas) no se ejecuta: abrir el garaje una hora tarde
+  sería peor que no hacer nada. Gladys se lo indica;
+- el campo **Prefijo de los comandos de escena** permite elegir `!`, `/` o `#`,
+  o desactivar los comandos («Sin comandos»): todos los mensajes van entonces
+  al asistente.
+
 ## Usar su propio daemon (avanzado)
 
 Si **ya** ejecuta un daemon de Olvid — porque lo usa para otros bots, o porque

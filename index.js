@@ -69,8 +69,12 @@ const linkAttempts = createLinkAttemptLimiter();
 
 const daemon = new OlvidDaemon({
   // Olvid -> Gladys: the brain answers through onSendMessage below.
+  // The prefix is read at each message: a change of the form applies at once.
   onIncomingMessage: (message) =>
-    handleIncomingMessage({ gladys, daemon, languages, linkAttempts }, message),
+    handleIncomingMessage(
+      { gladys, daemon, languages, linkAttempts, commandPrefix: config.command_prefix },
+      message,
+    ),
   // Application-level status, shown in the Configuration screen. Distinct from
   // the container state machine: the integration can be RUNNING and still
   // unable to reach the Olvid daemon.

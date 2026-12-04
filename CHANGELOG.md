@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- New **Olvid command received** scene trigger ([#35](https://github.com/prohand/gladys-olvid/issues/35)): a message starting with `!`, such as `!garage open`, starts the scenes waiting for the command `garage` instead of going to the assistant; the scene can read the text after the command (`open`), the Olvid contact and the Gladys user. Only linked accounts can send commands, and a command received more than 5 minutes late (Gladys was unavailable) is not run. The prefix (`!`, `/`, `#`, or no commands) is chosen in the new **Prefix of the scene commands** field.
+
 ## [1.5.0] - 2026-12-03
 
 - New **Set the profile photo** button: give the address of a JPEG or PNG image, Gladys sets it as the photo of its Olvid profile (empty address: the photo is removed).
