@@ -131,7 +131,7 @@ Du kannst eine Verknüpfung jederzeit auf derselben Seite widerrufen.
 
 **Gruppen**unterhaltungen werden bewusst ignoriert: Eine eingehende Nachricht
 spricht mit der Autorität des verknüpften Benutzers, was nur unter vier Augen
-sinnvoll ist.
+sinnvoll ist. Gladys kann aber in eine Gruppe **schreiben** (siehe unten).
 
 ## Befehle für Szenen
 
@@ -162,6 +162,34 @@ Gut zu wissen:
 - im Feld **Präfix der Szenenbefehle** wählst du `!`, `/` oder `#`, oder du
   schaltest die Befehle ab („Keine Befehle“): Dann gehen alle Nachrichten an
   den Assistenten.
+
+## In eine Unterhaltung oder Gruppe schreiben
+
+Die Szenenaktion **In eine Olvid-Unterhaltung senden** schreibt eine Nachricht
+in jede Unterhaltung von Gladys: einen Olvid-Kontakt (auch ohne Gladys-Konto)
+oder eine **Gruppe** (Familie, Ankündigungen…).
+
+1. für eine Gruppe aktivierst du zuerst **Olvid-Gruppen beitreten** in der
+   Konfiguration und lädst Gladys dann aus deiner App in die Gruppe ein. Ist die
+   automatische Annahme deaktiviert, klicke auf **Ausstehende Einladungen
+   annehmen**;
+2. klicke auf **Unterhaltungen auflisten**: Jede Unterhaltung hat einen
+   16-stelligen **Code**, zum Beispiel `Familie (Gruppe) — Code: 3f9a2c1b7d4e8a01`;
+3. füge in der Szene die Aktion **In eine Olvid-Unterhaltung senden** hinzu,
+   füge den Code ein und schreibe die Nachricht (Szenenvariablen sind erlaubt).
+
+Gut zu wissen:
+
+- der Code ändert sich nicht, wenn der Daemon aus einer Sicherung
+  wiederhergestellt wird. Es wird ein Code statt des Gruppennamens verwendet,
+  weil jeder eine Gruppe „Familie“ erstellen kann;
+- Gladys **hört nicht** auf Gruppen: keine Frage an den Assistenten, kein
+  Befehl. Die in einer Gruppe geschriebenen Nachrichten werden ignoriert;
+- in einer schreibgeschützten Gruppe schreiben nur die Administratoren: Mache
+  Gladys zum Administrator, sonst zeigt die Liste „schreibgeschützt“ und die
+  Aktion schlägt fehl;
+- ist der Daemon gestoppt, wartet die Nachricht bis zu 5 Minuten, wie die
+  anderen Benachrichtigungen.
 
 ## Einen eigenen Daemon verwenden (fortgeschritten)
 

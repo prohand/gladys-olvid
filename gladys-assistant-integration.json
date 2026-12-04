@@ -135,6 +135,60 @@
       ]
     }
   ],
+  "scene_actions": [
+    {
+      "key": "send_to_discussion",
+      "label": {
+        "en": "Send to an Olvid discussion",
+        "fr": "Envoyer dans une discussion Olvid",
+        "de": "In eine Olvid-Unterhaltung senden",
+        "es": "Enviar a una conversación de Olvid"
+      },
+      "description": {
+        "en": "Post a message in an Olvid discussion or group of Gladys, even with people who have no Gladys account.",
+        "fr": "Écrit un message dans une discussion ou un groupe Olvid de Gladys, même avec des personnes sans compte Gladys.",
+        "de": "Schreibt eine Nachricht in eine Olvid-Unterhaltung oder -Gruppe von Gladys, auch mit Personen ohne Gladys-Konto.",
+        "es": "Escribe un mensaje en una conversación o un grupo de Olvid de Gladys, incluso con personas sin cuenta de Gladys."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "discussion",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Discussion code",
+            "fr": "Code de la discussion",
+            "de": "Code der Unterhaltung",
+            "es": "Código de la conversación"
+          },
+          "description": {
+            "en": "Given by the “List the discussions” button on the Olvid integration page.",
+            "fr": "Donné par le bouton « Lister les discussions » de la page de l'intégration Olvid.",
+            "de": "Angezeigt von der Schaltfläche „Unterhaltungen auflisten“ auf der Seite der Olvid-Integration.",
+            "es": "Lo indica el botón «Listar las conversaciones» de la página de la integración Olvid."
+          },
+          "placeholder": {
+            "en": "3f9a2c1b7d4e8a01",
+            "fr": "3f9a2c1b7d4e8a01",
+            "de": "3f9a2c1b7d4e8a01",
+            "es": "3f9a2c1b7d4e8a01"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Message",
+            "fr": "Message",
+            "de": "Nachricht",
+            "es": "Mensaje"
+          }
+        }
+      ]
+    }
+  ],
   "config_schema": [
     {
       "key": "intro",
@@ -242,13 +296,31 @@
         "es": "Aceptar invitaciones automáticamente"
       },
       "description": {
-        "en": "Gladys accepts the invitations it receives, so you only have to exchange the 4-digit code. Group invitations are never accepted.",
-        "fr": "Gladys accepte les invitations reçues, il ne vous reste que le code à 4 chiffres à échanger. Les invitations de groupe ne sont jamais acceptées.",
-        "de": "Gladys nimmt empfangene Einladungen an, du musst nur noch den 4-stelligen Code austauschen. Gruppeneinladungen werden nie angenommen.",
-        "es": "Gladys acepta las invitaciones que recibe, así que solo tiene que intercambiar el código de 4 cifras. Las invitaciones de grupo nunca se aceptan."
+        "en": "Gladys accepts the invitations it receives, so you only have to exchange the 4-digit code. Group invitations only when “Join Olvid groups” is on.",
+        "fr": "Gladys accepte les invitations reçues, il ne vous reste que le code à 4 chiffres à échanger. Les invitations de groupe seulement si « Rejoindre les groupes Olvid » est activé.",
+        "de": "Gladys nimmt empfangene Einladungen an, du musst nur noch den 4-stelligen Code austauschen. Gruppeneinladungen nur, wenn „Olvid-Gruppen beitreten“ aktiviert ist.",
+        "es": "Gladys acepta las invitaciones que recibe, así que solo tiene que intercambiar el código de 4 cifras. Las invitaciones de grupo solo si «Unirse a grupos de Olvid» está activado."
       },
       "required": false,
       "default": true
+    },
+    {
+      "key": "accept_group_invitations",
+      "type": "boolean",
+      "label": {
+        "en": "Join Olvid groups",
+        "fr": "Rejoindre les groupes Olvid",
+        "de": "Olvid-Gruppen beitreten",
+        "es": "Unirse a grupos de Olvid"
+      },
+      "description": {
+        "en": "Gladys accepts the group invitations, so your scenes can post in these groups (“Send to an Olvid discussion” action). Gladys never answers in a group: the messages written there are ignored.",
+        "fr": "Gladys accepte les invitations de groupe, pour que vos scènes puissent y écrire (action « Envoyer dans une discussion Olvid »). Gladys ne répond jamais dans un groupe : les messages qui y sont écrits sont ignorés.",
+        "de": "Gladys nimmt Gruppeneinladungen an, damit deine Szenen dort schreiben können (Aktion „In eine Olvid-Unterhaltung senden“). Gladys antwortet nie in einer Gruppe: Die dort geschriebenen Nachrichten werden ignoriert.",
+        "es": "Gladys acepta las invitaciones de grupo, para que sus escenas puedan escribir en ellos (acción «Enviar a una conversación de Olvid»). Gladys nunca responde en un grupo: los mensajes escritos allí se ignoran."
+      },
+      "required": false,
+      "default": false
     },
     {
       "key": "message_retention_days",
@@ -461,10 +533,10 @@
         "es": "Aceptar las invitaciones pendientes"
       },
       "description": {
-        "en": "Only needed when automatic acceptance is turned off. Group invitations are never accepted.",
-        "fr": "Utile uniquement si l'acceptation automatique est désactivée. Les invitations de groupe ne sont jamais acceptées.",
-        "de": "Nur nötig, wenn die automatische Annahme deaktiviert ist. Gruppeneinladungen werden nie angenommen.",
-        "es": "Solo es necesario si la aceptación automática está desactivada. Las invitaciones de grupo nunca se aceptan."
+        "en": "Only needed when automatic acceptance is turned off. Group invitations only when “Join Olvid groups” is on.",
+        "fr": "Utile uniquement si l'acceptation automatique est désactivée. Les invitations de groupe seulement si « Rejoindre les groupes Olvid » est activé.",
+        "de": "Nur nötig, wenn die automatische Annahme deaktiviert ist. Gruppeneinladungen nur, wenn „Olvid-Gruppen beitreten“ aktiviert ist.",
+        "es": "Solo es necesario si la aceptación automática está desactivada. Las invitaciones de grupo solo si «Unirse a grupos de Olvid» está activado."
       },
       "timeout_seconds": 30
     },
@@ -521,6 +593,22 @@
           "min": 0
         }
       ]
+    },
+    {
+      "key": "list_discussions",
+      "label": {
+        "en": "List the discussions",
+        "fr": "Lister les discussions",
+        "de": "Unterhaltungen auflisten",
+        "es": "Listar las conversaciones"
+      },
+      "description": {
+        "en": "The Olvid discussions and groups of Gladys, with the code to copy into the “Send to an Olvid discussion” scene action.",
+        "fr": "Les discussions et groupes Olvid de Gladys, avec le code à copier dans l'action de scène « Envoyer dans une discussion Olvid ».",
+        "de": "Die Olvid-Unterhaltungen und -Gruppen von Gladys, mit dem Code für die Szenenaktion „In eine Olvid-Unterhaltung senden“.",
+        "es": "Las conversaciones y grupos de Olvid de Gladys, con el código que debe copiar en la acción de escena «Enviar a una conversación de Olvid»."
+      },
+      "timeout_seconds": 30
     },
     {
       "key": "profile_photo",

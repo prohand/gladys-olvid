@@ -46,7 +46,8 @@ src/olvid/photo.js       profile photo download (URL -> JPEG/PNG, bounded size a
 src/olvid/identifiers.js contact key helpers (shortened in logs)
 src/messaging.js         incoming message -> link code, scene command or Gladys message; contact languages
 src/commands.js          "!garage open" -> command + arguments; stale commands (5 min) are not run
-src/actions.js           Configuration screen buttons (invitation link, link account...)
+src/actions.js           Configuration screen buttons (invitation link, list discussions...)
+src/sceneActions.js      scene_actions handlers: send_to_discussion (code -> any discussion or group)
 src/hostApi.js           while not connected to Gladys: probes the host API, logs the cause (firewall...)
 src/i18n.js, src/text.js channel texts in the contact's language, truncation
 ```
@@ -87,6 +88,12 @@ src/i18n.js, src/text.js channel texts in the contact's language, truncation
   brain. The core matches by equality only, hence the command word split out of the text. Linked
   or not is asked to `getContacts()` at each command (a revocation is not notified), and a
   caught-up command older than 5 minutes is dropped.
+- **Groups are send-only**: joined only with `accept_group_invitations` (off by default), their
+  incoming messages are ignored (no brain, no command). Scenes target a discussion by a code,
+  `encodeDiscussionCode` = sha256 of the discussion bytes identifier, 16 hex chars: stable across
+  a backup restore, never a title (anybody can name a group "Family"). The scene editor cannot
+  list discussions (dynamic selects only know devices and houses), hence the
+  `list_discussions` button.
 - User-facing text is `{ en, fr, de, es }` (channel replies: the linked user's language,
   English for another one, English + French for an unlinked contact); contact keys are
   shortened in logs.

@@ -44,6 +44,10 @@ export const DEFAULT_CONFIG = {
   // still has to be completed by hand (Olvid never automates mutual trust):
   // see the `validate_sas` action.
   auto_accept_invitations: true,
+  // Join the Olvid groups Gladys is invited to (automatically with the setting
+  // above, or with the "Accept pending invitations" button). A group is
+  // send-only: scenes post there, the messages received there are ignored.
+  accept_group_invitations: false,
   // Messages older than this many days are deleted from the Olvid profile by
   // the daemon itself (its MessageRetention policy): privacy and disk space.
   // 0 keeps everything.
@@ -81,6 +85,8 @@ export function normalizeConfig(raw = {}) {
       String(raw.profile_last_name ?? '').trim() || DEFAULT_CONFIG.profile_last_name,
     // Anything but an explicit false means true.
     auto_accept_invitations: raw.auto_accept_invitations !== false,
+    // Only an explicit true lets the bot into groups.
+    accept_group_invitations: raw.accept_group_invitations === true,
     message_retention_days: retentionDays(raw.message_retention_days),
     // Only a prefix the form offers: anything else falls back to the default.
     command_prefix: COMMAND_PREFIXES.includes(raw.command_prefix)

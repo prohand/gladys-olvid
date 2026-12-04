@@ -23,6 +23,11 @@ const daemon = {
   assertConnected: () => {},
   setProfilePhoto: async () => {},
   removeProfilePhoto: async () => {},
+  listDiscussions: async () => [
+    { code: 'aaaaaaaaaaaaaaaa', title: 'Family', kind: 'group', canSend: true },
+    { code: 'bbbbbbbbbbbbbbbb', title: 'News', kind: 'group', canSend: false },
+    { code: 'cccccccccccccccc', title: 'John', kind: 'contact', canSend: true },
+  ],
 };
 
 test('every action answers in every language of Gladys', async () => {
@@ -88,4 +93,24 @@ test('the photo action downloads nothing while the daemon is unreachable', async
     actions.profile_photo({ photo_url: 'https://example.org/gladys.jpg' }),
     /not connected/,
   );
+});
+
+test('the discussions list gives the code a scene uses, in each language', async () => {
+  const message = await buildActions({ daemon }).list_discussions();
+  assert.equal(
+    message.fr,
+    [
+      'Family (groupe) — code: aaaaaaaaaaaaaaaa',
+      'News (groupe) — code: bbbbbbbbbbbbbbbb — lecture seule : Gladys ne peut pas écrire',
+      'John (contact) — code: cccccccccccccccc',
+    ].join('\n'),
+  );
+  assert.match(message.en, /Family \(group\) — code: aaaaaaaaaaaaaaaa/);
+});
+
+test('an empty discussions list says how to get one', async () => {
+  const message = await buildActions({
+    daemon: { ...daemon, listDiscussions: async () => [] },
+  }).list_discussions();
+  assert.match(message.en, /invite Gladys first/);
 });

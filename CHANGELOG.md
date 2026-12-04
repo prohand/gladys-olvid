@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- New **Send to an Olvid discussion** scene action ([#37](https://github.com/prohand/gladys-olvid/issues/37)): a scene can post in any Olvid discussion of Gladys, a contact without a Gladys account or a group (family, announcements…). The discussion is chosen by a code given by the new **List the discussions** button, which stays valid after a daemon backup restore.
+- New **Join Olvid groups** setting (off by default): Gladys accepts the group invitations, automatically or with the **Accept pending invitations** button. A group is send-only: the messages written there are still ignored.
 - New **Olvid command received** scene trigger ([#35](https://github.com/prohand/gladys-olvid/issues/35)): a message starting with `!`, such as `!garage open`, starts the scenes waiting for the command `garage` instead of going to the assistant; the scene can read the text after the command (`open`), the Olvid contact and the Gladys user. Only linked accounts can send commands, and a command received more than 5 minutes late (Gladys was unavailable) is not run. The prefix (`!`, `/`, `#`, or no commands) is chosen in the new **Prefix of the scene commands** field.
 
 ## [1.5.0] - 2026-12-03

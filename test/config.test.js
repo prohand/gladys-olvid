@@ -145,3 +145,12 @@ test('command_prefix defaults to "!" and only takes a prefix the form offers', (
   assert.equal(normalizeConfig({ command_prefix: 'a' }).command_prefix, '!');
   assert.equal(normalizeConfig({ command_prefix: '' }).command_prefix, '!');
 });
+
+test('accept_group_invitations is off unless explicitly turned on', () => {
+  assert.equal(normalizeConfig().accept_group_invitations, false);
+  assert.equal(
+    normalizeConfig({ accept_group_invitations: 'true' }).accept_group_invitations,
+    false,
+  );
+  assert.equal(normalizeConfig({ accept_group_invitations: true }).accept_group_invitations, true);
+});

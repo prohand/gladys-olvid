@@ -127,6 +127,7 @@ lien à tout moment depuis la même page.
 
 Les discussions **de groupe** sont volontairement ignorées : un message reçu
 parle avec les droits de l'utilisateur lié, ce qui n'a de sens qu'en tête-à-tête.
+Gladys peut en revanche **écrire** dans un groupe (voir plus bas).
 
 ## Commandes pour les scènes
 
@@ -156,6 +157,35 @@ Un message qui commence par **`!`** n'est pas envoyé à l'assistant : c'est une
 - le champ **Préfixe des commandes de scène** permet de choisir `!`, `/` ou
   `#`, ou de couper les commandes (« Pas de commandes ») : tous les messages
   vont alors à l'assistant.
+
+## Écrire dans une discussion ou un groupe
+
+L'action de scène **Envoyer dans une discussion Olvid** écrit un message dans
+n'importe quelle discussion de Gladys : un contact Olvid (même sans compte
+Gladys) ou un **groupe** (famille, annonces…).
+
+1. pour un groupe, activez d'abord **Rejoindre les groupes Olvid** dans la
+   configuration, puis invitez Gladys dans le groupe depuis votre application.
+   Avec l'acceptation automatique désactivée, cliquez sur **Accepter les
+   invitations en attente** ;
+2. cliquez sur **Lister les discussions** : chaque discussion a un **code** de
+   16 caractères, par exemple `Famille (groupe) — code: 3f9a2c1b7d4e8a01` ;
+3. dans la scène, ajoutez l'action **Envoyer dans une discussion Olvid**,
+   collez le code et écrivez le message (les variables de scène sont
+   acceptées).
+
+À savoir :
+
+- le code ne change pas si le démon est restauré depuis une sauvegarde. On
+  utilise un code et non le nom du groupe, car n'importe qui peut créer un
+  groupe « Famille » ;
+- Gladys **n'écoute pas** les groupes : ni question à l'assistant, ni commande.
+  Les messages écrits dans un groupe sont ignorés ;
+- dans un groupe en lecture seule, seuls les administrateurs écrivent : nommez
+  Gladys administrateur, sinon la liste affiche « lecture seule » et l'action
+  échoue ;
+- si le démon est arrêté, le message attend jusqu'à 5 minutes, comme les autres
+  notifications.
 
 ## Utiliser votre propre démon (avancé)
 

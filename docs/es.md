@@ -130,7 +130,7 @@ cualquier momento desde la misma página.
 
 Las conversaciones de **grupo** se ignoran deliberadamente: un mensaje entrante
 habla con la autoridad del usuario vinculado, lo que solo tiene sentido en una
-conversación individual.
+conversación individual. Gladys sí puede **escribir** en un grupo (ver más abajo).
 
 ## Comandos para las escenas
 
@@ -160,6 +160,34 @@ Conviene saber:
 - el campo **Prefijo de los comandos de escena** permite elegir `!`, `/` o `#`,
   o desactivar los comandos («Sin comandos»): todos los mensajes van entonces
   al asistente.
+
+## Escribir en una conversación o un grupo
+
+La acción de escena **Enviar a una conversación de Olvid** escribe un mensaje
+en cualquier conversación de Gladys: un contacto de Olvid (incluso sin cuenta
+de Gladys) o un **grupo** (familia, anuncios…).
+
+1. para un grupo, active primero **Unirse a grupos de Olvid** en la
+   configuración y luego invite a Gladys al grupo desde su aplicación. Si la
+   aceptación automática está desactivada, pulse **Aceptar las invitaciones
+   pendientes**;
+2. pulse **Listar las conversaciones**: cada conversación tiene un **código**
+   de 16 caracteres, por ejemplo `Familia (grupo) — código: 3f9a2c1b7d4e8a01`;
+3. en la escena, añada la acción **Enviar a una conversación de Olvid**, pegue
+   el código y escriba el mensaje (se aceptan las variables de escena).
+
+Conviene saber:
+
+- el código no cambia si el daemon se restaura desde una copia de seguridad. Se
+  usa un código y no el nombre del grupo, porque cualquiera puede crear un
+  grupo «Familia»;
+- Gladys **no escucha** los grupos: ni preguntas al asistente ni comandos. Los
+  mensajes escritos en un grupo se ignoran;
+- en un grupo de solo lectura, solo escriben los administradores: nombre a
+  Gladys administrador; si no, la lista muestra «solo lectura» y la acción
+  falla;
+- si el daemon está detenido, el mensaje espera hasta 5 minutos, como las demás
+  notificaciones.
 
 ## Usar su propio daemon (avanzado)
 

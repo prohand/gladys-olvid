@@ -30,7 +30,12 @@ import { OlvidAdminClient, OlvidClient, datatypes } from '@olvid/bot-node';
 
 import { isManagedDaemon } from '../config.js';
 import { decodeImageAttachment } from './attachments.js';
-import { encodeContactKey, shortenContactKey } from './identifiers.js';
+import {
+  encodeContactKey,
+  encodeDiscussionCode,
+  normalizeDiscussionCode,
+  shortenContactKey,
+} from './identifiers.js';
 import { splitOutgoing } from '../text.js';
 
 const logger = createLogger({ name: 'olvid' });
@@ -87,13 +92,23 @@ const SAS_STATUSES = new Set([
 ]);
 
 // Invitation statuses we can accept on our own. Group invitations are NOT in
-// the list: a bot that joins a group would let a third party speak with the
-// authority of the linked user.
+// the list: they are only accepted when the user allowed groups (the
+// `accept_group_invitations` setting), see GROUP_INVITATION_STATUS.
 const ACCEPTABLE_STATUSES = new Set([
   datatypes.Invitation_Status.INVITATION_WAIT_YOU_TO_ACCEPT,
   datatypes.Invitation_Status.INTRODUCTION_WAIT_YOU_TO_ACCEPT,
   datatypes.Invitation_Status.ONE_TO_ONE_INVITATION_WAIT_YOU_TO_ACCEPT,
 ]);
+
+// A group the bot joins is a place to POST notifications (scene action "send
+// to an Olvid discussion"), never a place it listens to: the messages received
+// in a group are ignored (see handleIncomingMessage), since they would speak
+// with the authority of a Gladys user in front of third parties.
+const GROUP_INVITATION_STATUS = datatypes.Invitation_Status.GROUP_INVITATION_WAIT_YOU_TO_ACCEPT;
+
+// Same bound as the contacts: a scene using a wrong discussion code must not
+// list every discussion of the profile each time it runs.
+const DISCUSSIONS_REFRESH_MIN_INTERVAL_MS = 60_000;
 
 export class OlvidDaemon {
   /**
@@ -142,6 +157,9 @@ export class OlvidDaemon {
     this.discussionIdByContactId = new Map();
     // Last refresh of the contact cache asked by an unknown contact.
     this.contactsLookupRefreshedAt = -Infinity;
+    // Discussion code (what a scene stores) -> daemon-local discussion id.
+    this.discussionIdByCode = new Map();
+    this.discussionsLookupRefreshedAt = -Infinity;
 
     // Messages waiting for the session to come back (see sendMessage).
     this.outbox = [];
@@ -403,6 +421,7 @@ export class OlvidDaemon {
     this.contactKeyById.clear();
     this.contactNameById.clear();
     this.discussionIdByContactId.clear();
+    this.discussionIdByCode.clear();
   }
 
   startHealthChecks() {
@@ -541,9 +560,9 @@ export class OlvidDaemon {
   /**
    * @description Mirror the preferences of the integration onto the Olvid
    * profile, in one settings round trip:
-   *   - "accept invitations automatically". Group invitations are never
-   *     accepted: the channel is one-to-one, and a group is a place where a
-   *     third party could speak with the authority of the linked user;
+   *   - "accept invitations automatically". Group invitations only when the
+   *     user also allowed groups (`accept_group_invitations`): a group is
+   *     where scenes post, the bot never answers there;
    *   - the message retention policy: the daemon deletes the messages older
    *     than `message_retention_days`, so the profile database does not keep
    *     every conversation with the home forever (privacy, disk space). The
@@ -556,13 +575,14 @@ export class OlvidDaemon {
   async applyIdentitySettings() {
     this.assertConnected();
     const enabled = Boolean(this.config.auto_accept_invitations);
+    const groups = enabled && Boolean(this.config.accept_group_invitations);
     const client = this.client;
     const identitySettings = await this.rpc(client.settingsIdentityGet(), 'profile settings');
     identitySettings.invitation = create(datatypes.IdentitySettings_AutoAcceptInvitationSchema, {
       autoAcceptInvitation: enabled,
       autoAcceptOneToOne: enabled,
       autoAcceptIntroduction: enabled,
-      autoAcceptGroup: false,
+      autoAcceptGroup: groups,
     });
     identitySettings.messageRetention = create(datatypes.IdentitySettings_MessageRetentionSchema, {
       // 0 disables the policy, as on the daemon side.
@@ -769,6 +789,76 @@ export class OlvidDaemon {
     return discussion.id;
   }
 
+  // --- Discussions (targets of the scene action) -----------------------------
+
+  /**
+   * @description Every discussion of the profile — one-to-one and groups —
+   * with the code a scene uses to target it, and whether Gladys may post
+   * there (a read-only group only lets its administrators write).
+   * @returns {Promise<Array<{ code: string, title: string, kind: 'contact'|'group', canSend: boolean }>>} The discussions, groups first, by title.
+   * @example
+   * const discussions = await daemon.listDiscussions();
+   */
+  async listDiscussions() {
+    this.assertConnected();
+    const client = this.client;
+    const discussions = [];
+    const idByCode = new Map();
+    for (const discussion of await this.list(client.discussionList(), 'discussion list')) {
+      const kind = { contactId: 'contact', groupId: 'group' }[discussion.identifier?.case];
+      if (!kind) {
+        continue;
+      }
+      const code = encodeDiscussionCode(
+        await this.rpc(
+          client.discussionGetBytesIdentifier({ discussionId: discussion.id }),
+          'discussion identifier',
+        ),
+      );
+      idByCode.set(code, discussion.id);
+      let canSend = true;
+      if (kind === 'group') {
+        // A group still being set up may not answer yet: list it anyway, the
+        // permission is only a hint for the scene author.
+        try {
+          const group = await this.rpc(
+            client.groupGet({ groupId: discussion.identifier.value }),
+            'group',
+          );
+          canSend = group.ownPermissions?.sendMessage !== false;
+        } catch (e) {
+          logger.debug(`Reading the group "${discussion.title}" failed: ${describeOlvidError(e)}`);
+        }
+      }
+      discussions.push({ code, title: discussion.title, kind, canSend });
+    }
+    this.discussionIdByCode = idByCode;
+    this.discussionsLookupRefreshedAt = this.now();
+    return discussions.sort(
+      (a, b) =>
+        (a.kind === b.kind ? 0 : a.kind === 'group' ? -1 : 1) || a.title.localeCompare(b.title),
+    );
+  }
+
+  async discussionIdForCode(code) {
+    const known = this.discussionIdByCode.get(code);
+    if (known !== undefined) {
+      return known;
+    }
+    // A discussion created since the last listing (a group just joined):
+    // list again, at most once a minute (see DISCUSSIONS_REFRESH_MIN_INTERVAL_MS).
+    if (this.now() - this.discussionsLookupRefreshedAt >= DISCUSSIONS_REFRESH_MIN_INTERVAL_MS) {
+      await this.listDiscussions();
+    }
+    const found = this.discussionIdByCode.get(code);
+    if (found === undefined) {
+      throw new Error(
+        `no Olvid discussion with the code ${code}: check it with the "List the discussions" button`,
+      );
+    }
+    return found;
+  }
+
   // --- Incoming messages -----------------------------------------------------
 
   subscribe() {
@@ -855,9 +945,10 @@ export class OlvidDaemon {
       'discussion',
     );
     if (discussion.identifier.case !== 'contactId') {
-      // Group discussions are out of scope: an incoming message carries the
-      // authority of the linked Gladys user, which must stay one-to-one.
-      logger.info(`Ignoring a message from the group discussion "${discussion.title}"`);
+      // Group discussions are send-only: an incoming message carries the
+      // authority of the linked Gladys user, which must stay one-to-one. Debug
+      // level: a group Gladys posts in is a group people talk in.
+      logger.debug(`Ignoring a message from the group discussion "${discussion.title}"`);
       return;
     }
 
@@ -892,12 +983,36 @@ export class OlvidDaemon {
    * await daemon.sendMessage(contactKey, { text: 'The garage door is open' });
    */
   async sendMessage(contactKey, message = {}) {
+    await this.send({ contactKey }, message);
+  }
+
+  /**
+   * @description Deliver a message in any discussion of the profile — a
+   * one-to-one discussion or a group —, designated by the code the "List the
+   * discussions" button shows (scene action "send to an Olvid discussion").
+   * Same outbox as sendMessage when the session is down.
+   * @param {string} code - Discussion code (see encodeDiscussionCode).
+   * @param {{ text?: string, file?: string }} message - Message to deliver.
+   * @returns {Promise<void>} Resolves once the daemon accepted the message, or once it is queued.
+   * @example
+   * await daemon.sendToDiscussion('3f9a2c1b7d4e8a01', { text: 'Washing machine done' });
+   */
+  async sendToDiscussion(code, message = {}) {
+    const discussionCode = normalizeDiscussionCode(code);
+    if (!discussionCode) {
+      throw new Error('no Olvid discussion code given');
+    }
+    await this.send({ discussionCode }, message);
+  }
+
+  // `target` is `{ contactKey }` (a Gladys contact) or `{ discussionCode }`.
+  async send(target, message) {
     if (!this.client) {
-      this.queueMessage(contactKey, message);
+      this.queueMessage(target, message);
       return;
     }
     try {
-      await this.deliverMessage(contactKey, message);
+      await this.deliverMessage(target, message);
     } catch (e) {
       // The session dropped while we were delivering: the message is not the
       // one at fault, so it waits for the next one instead of being lost.
@@ -905,7 +1020,7 @@ export class OlvidDaemon {
         throw e;
       }
       logger.warn(`Sending failed on a session that just dropped: ${describeOlvidError(e)}`);
-      this.queueMessage(contactKey, message);
+      this.queueMessage(target, message);
     }
   }
 
@@ -914,14 +1029,14 @@ export class OlvidDaemon {
    * bounded both ways: a notification nobody could receive for minutes is
    * stale news, and a daemon that stays down must not fill the memory of the
    * integration container.
-   * @param {string} contactKey - Contact id as known by Gladys.
+   * @param {{ contactKey?: string, discussionCode?: string }} target - Recipient.
    * @param {{ text?: string, file?: string }} message - Message to deliver.
    * @returns {void} Nothing.
    * @example
-   * this.queueMessage(contactKey, { text: 'The garage door is open' });
+   * this.queueMessage({ contactKey }, { text: 'The garage door is open' });
    */
-  queueMessage(contactKey, message) {
-    this.outbox.push({ contactKey, message, queuedAt: Date.now() });
+  queueMessage(target, message) {
+    this.outbox.push({ ...target, message, queuedAt: Date.now() });
     const dropped = this.outbox.length - OUTBOX_MAX_MESSAGES;
     if (dropped > 0) {
       this.outbox.splice(0, dropped);
@@ -963,22 +1078,23 @@ export class OlvidDaemon {
         return;
       }
       try {
-        await this.deliverMessage(entry.contactKey, entry.message);
+        await this.deliverMessage(entry, entry.message);
       } catch (e) {
         logger.error(`Sending a message that waited failed: ${describeOlvidError(e)}`);
       }
     }
   }
 
-  async deliverMessage(contactKey, { text, file } = {}) {
+  async deliverMessage({ contactKey, discussionCode }, { text, file } = {}) {
     // Held locally: a session torn down mid-delivery must fail with the usual
     // error, not with a "cannot read property of null".
     const client = this.client;
     if (!client) {
       throw new Error('not connected to the Olvid daemon');
     }
-    const contactId = await this.contactIdFor(contactKey);
-    const discussionId = await this.discussionIdFor(contactId);
+    const discussionId = discussionCode
+      ? await this.discussionIdForCode(discussionCode)
+      : await this.discussionIdFor(await this.contactIdFor(contactKey));
     const chunks = splitOutgoing(text);
     const attachment = decodeImageAttachment(file);
 
@@ -1033,7 +1149,10 @@ export class OlvidDaemon {
         displayName: invitation.displayName,
         sas: invitation.sas || null,
         waitsForSas: SAS_STATUSES.has(invitation.status),
-        acceptable: ACCEPTABLE_STATUSES.has(invitation.status),
+        acceptable:
+          ACCEPTABLE_STATUSES.has(invitation.status) ||
+          (invitation.status === GROUP_INVITATION_STATUS &&
+            Boolean(this.config?.accept_group_invitations)),
       });
     }
     return invitations;
@@ -1042,7 +1161,7 @@ export class OlvidDaemon {
   /**
    * @description Accept every invitation waiting for us — the manual
    * counterpart of the "accept automatically" setting, for users who turned it
-   * off. Group invitations are never accepted.
+   * off. Group invitations only when groups are allowed.
    * @returns {Promise<string[]>} The names of the invitations that were accepted.
    * @example
    * const accepted = await daemon.acceptPendingInvitations();

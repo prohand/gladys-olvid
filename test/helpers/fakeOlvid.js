@@ -17,6 +17,7 @@ import { readFile } from 'node:fs/promises';
  * @param {Array} [options.discussions] - Discussions of the profile.
  * @param {Array} [options.unreadMessages] - Messages waiting since the last run.
  * @param {Array} [options.invitations] - Invitations in progress.
+ * @param {Array} [options.groups] - Groups the profile is a member of.
  * @returns {object} `{ state, createClient, createAdminClient, emitMessage, emitContact }`.
  * @example
  * const olvid = createFakeOlvid({ contacts: [contact] });
@@ -28,6 +29,7 @@ export function createFakeOlvid({
   discussions = [],
   unreadMessages = [],
   invitations = [],
+  groups = [],
 } = {}) {
   const state = {
     identities: [...identities],
@@ -36,7 +38,10 @@ export function createFakeOlvid({
     discussions: [...discussions],
     unreadMessages: [...unreadMessages],
     invitations: [...invitations],
+    groups: [...groups],
     sentMessages: [],
+    // Discussion listings served, to tell a cache hit from a refresh.
+    discussionListCalls: 0,
     accepted: [],
     settings: { invitation: null },
     stopped: false,
@@ -125,6 +130,20 @@ export function createFakeOlvid({
         throw new Error(`[not_found] discussion ${discussionId}`);
       }
       return discussion;
+    },
+    discussionList() {
+      state.discussionListCalls += 1;
+      return iterate(state.discussions);
+    },
+    async discussionGetBytesIdentifier({ discussionId }) {
+      return new Uint8Array([1, Number(discussionId)]);
+    },
+    async groupGet({ groupId }) {
+      const group = state.groups.find((g) => g.id === groupId);
+      if (!group) {
+        throw new Error(`[not_found] group ${groupId}`);
+      }
+      return group;
     },
     async discussionGetByContact({ contactId }) {
       const discussion = state.discussions.find(
@@ -255,6 +274,33 @@ export function fakeContact(id, displayName) {
       timestamp: 1767322445000n,
       attachmentsCount: 0n,
       ...overrides,
+    }),
+  };
+}
+
+/**
+ * @description Build a group and its discussion.
+ * @param {number} id - Daemon-local group id.
+ * @param {string} name - Name of the group.
+ * @param {object} [options] - Options.
+ * @param {boolean} [options.canSend] - Whether the profile may post (false: read-only group).
+ * @returns {object} `{ group, discussion, message(body, senderId) }`.
+ * @example
+ * const family = fakeGroup(3, 'Family');
+ */
+export function fakeGroup(id, name, { canSend = true } = {}) {
+  const groupId = BigInt(id);
+  const discussionId = BigInt(id * 1000);
+  return {
+    group: { id: groupId, name, ownPermissions: { sendMessage: canSend } },
+    discussion: { id: discussionId, title: name, identifier: { case: 'groupId', value: groupId } },
+    message: (body, senderId) => ({
+      id: { type: 1, id: 2n },
+      discussionId,
+      senderId: BigInt(senderId),
+      body,
+      timestamp: 1767322445000n,
+      attachmentsCount: 0n,
     }),
   };
 }

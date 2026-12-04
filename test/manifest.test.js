@@ -12,6 +12,7 @@ import { buildActions } from '../src/actions.js';
 import { COMMAND_PREFIXES } from '../src/commands.js';
 import { DEFAULT_CONFIG, INTERNAL_CONFIG_KEYS } from '../src/config.js';
 import { COMMAND_TRIGGER_KEY, handleIncomingMessage } from '../src/messaging.js';
+import { buildSceneActions } from '../src/sceneActions.js';
 import {
   DAEMON_CONTAINER_NAME,
   DAEMON_TMP_DIR,
@@ -318,4 +319,14 @@ test('the command prefixes of the form are the ones the code accepts', () => {
     field.options.map((option) => option.value),
     COMMAND_PREFIXES,
   );
+});
+
+test('every scene action has a registered handler, and every handler is declared', () => {
+  const declared = (manifest.scene_actions ?? []).map((action) => action.key);
+  const handled = Object.keys(buildSceneActions({ daemon: {} }));
+  assert.deepEqual(declared.sort(), handled.sort());
+  // The ack delay the core accepts for a scene action.
+  for (const action of manifest.scene_actions) {
+    assert.ok(action.timeout_seconds >= 5 && action.timeout_seconds <= 120);
+  }
 });

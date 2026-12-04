@@ -121,6 +121,7 @@ revoke a link at any time from the same page.
 
 **Group** discussions are deliberately ignored: an incoming message speaks with
 the authority of the linked user, which only makes sense one-to-one.
+Gladys can still **post** in a group (see below).
 
 ## Commands for scenes
 
@@ -149,6 +150,31 @@ Good to know:
 - the **Prefix of the scene commands** field lets you pick `!`, `/` or `#`, or
   turn the commands off ("No commands"): every message then goes to the
   assistant.
+
+## Posting in a discussion or a group
+
+The **Send to an Olvid discussion** scene action posts a message in any
+discussion of Gladys: an Olvid contact (even one without a Gladys account) or a
+**group** (family, announcements…).
+
+1. for a group, first turn on **Join Olvid groups** in the configuration, then
+   invite Gladys into the group from your app. With automatic acceptance turned
+   off, click **Accept pending invitations**;
+2. click **List the discussions**: each discussion has a 16-character **code**,
+   for example `Family (group) — code: 3f9a2c1b7d4e8a01`;
+3. in the scene, add the **Send to an Olvid discussion** action, paste the code
+   and write the message (scene variables are accepted).
+
+Good to know:
+
+- the code does not change when the daemon is restored from a backup. A code is
+  used rather than the group name, because anybody can create a "Family" group;
+- Gladys **does not listen** to groups: no question to the assistant, no
+  command. The messages written in a group are ignored;
+- in a read-only group, only the administrators write: make Gladys an
+  administrator, otherwise the list shows "read-only" and the action fails;
+- when the daemon is down, the message waits up to 5 minutes, like the other
+  notifications.
 
 ## Using your own daemon (advanced)
 

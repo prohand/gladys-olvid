@@ -13,11 +13,40 @@
 //   4. `validate_sas`     — the code displayed by the Olvid app, typed back
 //      into Gladys to complete the mutual trust.
 //
-// And `profile_photo`, the photo contacts see on the Gladys profile.
+// And `profile_photo`, the photo contacts see on the Gladys profile, and
+// `list_discussions`, the codes a scene uses to post in a discussion or a group.
 // -----------------------------------------------------------------------------
 
 import { describeOlvidError } from './olvid/daemon.js';
 import { downloadProfilePhoto } from './olvid/photo.js';
+
+// Words of the discussion list, per language of the Configuration screen.
+const DISCUSSION_WORDS = {
+  en: {
+    group: 'group',
+    contact: 'contact',
+    code: 'code',
+    readOnly: 'read-only: Gladys cannot post',
+  },
+  fr: {
+    group: 'groupe',
+    contact: 'contact',
+    code: 'code',
+    readOnly: 'lecture seule : Gladys ne peut pas écrire',
+  },
+  de: {
+    group: 'Gruppe',
+    contact: 'Kontakt',
+    code: 'Code',
+    readOnly: 'schreibgeschützt: Gladys kann nicht schreiben',
+  },
+  es: {
+    group: 'grupo',
+    contact: 'contacto',
+    code: 'código',
+    readOnly: 'solo lectura: Gladys no puede escribir',
+  },
+};
 
 // "code to type in Olvid", per language of the Configuration screen.
 const SAS_TO_TYPE = {
@@ -128,6 +157,31 @@ export function buildActions({ daemon, downloadPhoto = downloadProfilePhoto }) {
         de: `Code für die Einladung Nr. ${target.id} (${target.displayName}) angenommen.`,
         es: `Código aceptado para la invitación n.º ${target.id} (${target.displayName}).`,
       };
+    },
+
+    // The scene editor cannot list the discussions itself (a dynamic select
+    // only knows devices and houses): this is where the codes come from.
+    list_discussions: async () => {
+      const discussions = await withOlvidErrors(() => daemon.listDiscussions());
+      if (discussions.length === 0) {
+        return {
+          en: 'No Olvid discussion yet: invite Gladys first.',
+          fr: "Aucune discussion Olvid pour l'instant : invitez d'abord Gladys.",
+          de: 'Noch keine Olvid-Unterhaltung: Lade Gladys zuerst ein.',
+          es: 'Todavía no hay ninguna conversación de Olvid: invite primero a Gladys.',
+        };
+      }
+      const describe = (discussion, language) => {
+        const words = DISCUSSION_WORDS[language];
+        const line = `${discussion.title} (${words[discussion.kind]}) — ${words.code}: ${discussion.code}`;
+        return discussion.canSend ? line : `${line} — ${words.readOnly}`;
+      };
+      return Object.fromEntries(
+        Object.keys(DISCUSSION_WORDS).map((language) => [
+          language,
+          discussions.map((discussion) => describe(discussion, language)).join('\n'),
+        ]),
+      );
     },
 
     // The Configuration screen has no file field: the photo comes from a URL.

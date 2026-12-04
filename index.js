@@ -45,6 +45,7 @@ import {
 } from './src/olvid/container.js';
 import { OlvidDaemon } from './src/olvid/daemon.js';
 import { shortenContactKey } from './src/olvid/identifiers.js';
+import { buildSceneActions } from './src/sceneActions.js';
 
 // Last-resort net: a promise rejected without a handler (a stray callback of a
 // library, a fire-and-forget call missing its catch) would otherwise make Node
@@ -159,6 +160,12 @@ gladys.onSendMessage(async (contact, message) => {
 const actions = buildActions({ daemon });
 for (const [key, handler] of Object.entries(actions)) {
   gladys.onAction(key, handler);
+}
+
+// --- Scene actions: what a scene asks Olvid to do ----------------------------
+const sceneActions = buildSceneActions({ daemon });
+for (const [key, handler] of Object.entries(sceneActions)) {
+  gladys.onSceneAction(key, handler);
 }
 
 // --- Configuration updated by the user ----------------------------------------
