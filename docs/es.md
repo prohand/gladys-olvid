@@ -216,11 +216,19 @@ quiere controlar su versión y sus copias de seguridad —, cambie el campo
 **Daemon de Olvid** a «Mi propio daemon» y rellene la última sección de la
 página, **Solo para mi propio daemon**:
 
-| Campo                   | Valor                                                                |
-| ----------------------- | -------------------------------------------------------------------- |
-| URL del daemon de Olvid | `http://olvid-daemon:50051`                                          |
-| Clave de cliente admin  | el valor de `OLVID_ADMIN_CLIENT_KEY_GLADYS`                          |
-| Número del perfil       | `0` (Gladys toma el primer perfil, o crea uno) o el que se va a usar |
+1. **URL del daemon de Olvid**: `http://olvid-daemon:50051` (la dirección gRPC
+   de su daemon).
+2. Después, **una** de estas dos claves:
+   - **Clave de cliente** (lo más sencillo): la clave de cliente de un perfil
+     de Olvid que haya creado en su daemon (por ejemplo con su CLI). Gladys
+     solo accede entonces a ese perfil, y no hace falta nada más: deje vacías
+     la clave admin y el número del perfil.
+   - **Clave de cliente admin**: el valor de `OLVID_ADMIN_CLIENT_KEY_GLADYS`.
+     Gladys la usa para elegir un perfil (el **Número del perfil**: `0` toma el
+     primero, o crea uno si el daemon está vacío) y generar su propia clave de
+     cliente.
+
+Si ambas claves están rellenadas, se usa la clave de cliente.
 
 En su propio daemon, un perfil existente conserva su nombre: Gladys solo lo
 renombra si cambia el nombre o el apellido en el formulario.
@@ -259,7 +267,7 @@ services:
 | «El daemon de Olvid ha perdido el perfil de Gladys…»                           | El daemon arrancó con una carpeta de datos vacía: la identidad de Olvid anterior se ha perdido y se ha creado una nueva. Sus contactos deben invitar de nuevo a Gladys. Causa habitual: la carpeta de datos del daemon no se conservó al recrear su contenedor (vea la fila siguiente).                                                   |
 | «Los datos del daemon de Olvid no se guardan en la carpeta de la integración…» | El volumen `/daemon/data` del daemon no se monta desde los datos de la integración: la identidad de Olvid desaparece con el contenedor. Actualice Gladys y luego reinstale la integración.                                                                                                                                                |
 | «Daemon de Olvid inaccesible»                                                  | El daemon no ha terminado de arrancar (la integración lo reintenta por sí sola). Con su propio daemon: URL o red Docker.                                                                                                                                                                                                                  |
-| `unauthenticated` en la prueba de conexión                                     | Con su propio daemon: la clave de cliente admin no coincide con la del contenedor del daemon.                                                                                                                                                                                                                                             |
+| `unauthenticated` en la prueba de conexión                                     | Con su propio daemon: la clave de cliente (o la clave admin) es incorrecta, o pertenece a otro daemon.                                                                                                                                                                                                                                    |
 | La invitación se queda bloqueada                                               | El código de 4 cifras no se intercambió en ambos sentidos (acciones «Invitaciones en curso» y «Validar una invitación»).                                                                                                                                                                                                                  |
 | «Su cuenta de Olvid aún no está vinculada a Gladys»                            | El código de vinculación nunca se envió, o ha caducado (15 minutos).                                                                                                                                                                                                                                                                      |
 | No llega nada tras un reinicio                                                 | Los mensajes recibidos sin conexión se procesan de nuevo al arrancar; consulte los registros de la integración.                                                                                                                                                                                                                           |

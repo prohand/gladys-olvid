@@ -64,6 +64,59 @@ test('an empty daemon is provisioned: profile, client key, invitation settings',
   await daemon.stop();
 });
 
+test('a client key of the user opens its profile without any admin key', async () => {
+  // #42: someone who created a profile on their own daemon only hands over the
+  // client key of that profile. It names the profile: no listing, no creation,
+  // no key minted — and no admin client at all.
+  const olvid = createFakeOlvid({
+    identities: [
+      { id: 1n, displayName: 'Someone else' },
+      { id: 3n, displayName: 'Maison' },
+    ],
+    clientKeys: [{ name: 'mine', identityId: 3n, key: 'my-client-key' }],
+  });
+  const { daemon, savedKeys, statuses } = build(olvid);
+
+  await daemon.start(
+    config({
+      daemon_mode: 'external',
+      admin_client_key: '',
+      external_client_key: 'my-client-key',
+      identity_id: 1,
+    }),
+  );
+
+  assert.equal(olvid.state.adminClientsBuilt, 0);
+  assert.equal(olvid.state.clientKey, 'my-client-key');
+  assert.equal(daemon.identity.displayName, 'Maison');
+  assert.deepEqual(savedKeys, [], "the key is the user's: nothing to store");
+  assert.equal(olvid.state.identities.length, 2, 'no profile created');
+  assert.deepEqual(olvid.state.detailsUpdates, [], 'an existing profile keeps its name');
+  assert.equal(olvid.state.settings.invitation.autoAcceptInvitation, true);
+  assert.deepEqual(statuses, [{ connected: true, message: undefined }]);
+
+  await daemon.stop();
+});
+
+test('a client key that does not authenticate is reported, and its client stopped', async () => {
+  const olvid = createFakeOlvid({ identities: [{ id: 3n, displayName: 'Maison' }] });
+  olvid.client.authenticationTest = async () => {
+    const error = new Error('invalid client key');
+    error.code = 'unauthenticated';
+    throw error;
+  };
+  const { daemon, statuses } = build(olvid);
+
+  await daemon.start(config({ daemon_mode: 'external', external_client_key: 'wrong' }));
+
+  assert.equal(daemon.connected, false);
+  assert.equal(olvid.state.adminClientsBuilt, 0, 'the admin key is never a fallback');
+  assert.ok(olvid.state.clients.every((client) => client.stopped));
+  assert.match(statuses.at(-1).message.en, /invalid client key/);
+
+  await daemon.stop();
+});
+
 test('turning automatic acceptance off is pushed to the Olvid profile', async () => {
   const olvid = createFakeOlvid();
   const { daemon } = build(olvid);

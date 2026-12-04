@@ -251,14 +251,22 @@ gladys.on('disconnected', () => {
 // DNS alias of the sub-container and the admin key is generated on first run —
 // the user never opens a terminal.
 async function startOlvidSession() {
+  if (!isManagedDaemon(config)) {
+    // The user brought their own daemon: make sure ours is not running too —
+    // also while their form is still incomplete, or it would keep running for
+    // nothing until they fill it in.
+    managedDaemon = null;
+    await stopManagedDaemon(gladys);
+  }
+
   if (!isConfigured(config)) {
-    logger.warn('External daemon selected but not configured: fill in the URL and the admin key');
+    logger.warn('External daemon selected but not configured: fill in the URL and a client key');
     await daemon.stop();
     await gladys.setConnectionStatus(false, {
-      en: 'Configuration needed: URL and admin client key of your Olvid daemon.',
-      fr: 'Configuration requise : URL et clé client admin de votre démon Olvid.',
-      de: 'Konfiguration erforderlich: URL und Admin-Client-Schlüssel deines Olvid-Daemons.',
-      es: 'Configuración necesaria: URL y clave de cliente admin de su daemon de Olvid.',
+      en: 'Configuration needed: URL of your Olvid daemon and a client key (or its admin key).',
+      fr: 'Configuration requise : URL de votre démon Olvid et une clé client (ou sa clé admin).',
+      de: 'Konfiguration erforderlich: URL deines Olvid-Daemons und ein Client-Schlüssel (oder sein Admin-Schlüssel).',
+      es: 'Configuración necesaria: URL de su daemon de Olvid y una clave de cliente (o su clave admin).',
     });
     return;
   }
@@ -283,10 +291,6 @@ async function startOlvidSession() {
       await gladys.setConnectionStatus(false, describeContainerError(e)).catch(() => {});
       return;
     }
-  } else {
-    // The user brought their own daemon: make sure ours is not running too.
-    managedDaemon = null;
-    await stopManagedDaemon(gladys);
   }
 
   // The daemon container is up, but its gRPC API needs a few seconds to answer:

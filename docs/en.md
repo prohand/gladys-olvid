@@ -203,11 +203,18 @@ because you want to control its version and its backups — switch the **Olvid
 daemon** field to "My own daemon", then fill in the last section of the page,
 **My own daemon only**:
 
-| Field            | Value                                                                  |
-| ---------------- | ---------------------------------------------------------------------- |
-| Olvid daemon URL | `http://olvid-daemon:50051`                                            |
-| Admin client key | the value of `OLVID_ADMIN_CLIENT_KEY_GLADYS`                           |
-| Profile number   | `0` (Gladys takes the first profile, or creates one) or the one to use |
+1. **Olvid daemon URL**: `http://olvid-daemon:50051` (the gRPC address of your
+   daemon).
+2. Then **one** of these two keys:
+   - **Client key** (simplest): the client key of an Olvid profile you created
+     on your daemon (for instance with its CLI). Gladys then only reaches that
+     profile, and nothing else is needed: leave the admin key and the profile
+     number empty.
+   - **Admin client key**: the value of `OLVID_ADMIN_CLIENT_KEY_GLADYS`. Gladys
+     picks a profile with it (the **Profile number**: `0` takes the first one,
+     or creates one when the daemon is empty) and makes its own client key.
+
+When both keys are filled in, the client key is used.
 
 On your own daemon, the name of an existing profile is kept: Gladys only renames
 it when you change the first or last name in the form.
@@ -246,7 +253,7 @@ services:
 | "The Olvid daemon lost the profile of Gladys…"                          | The daemon started with an empty data folder: the previous Olvid identity is gone and a new one was created. Your contacts must invite Gladys again. Usual cause: the daemon data folder was not kept when its container was recreated (see the next row).                                         |
 | "The Olvid daemon data is not stored in the integration folder…"        | The `/daemon/data` volume of the daemon is not mounted from the integration data, so the Olvid identity dies with the container. Update Gladys, then reinstall the integration.                                                                                                                    |
 | "Olvid daemon unreachable"                                              | The daemon has not finished starting (the integration retries on its own). With your own daemon: URL or Docker network.                                                                                                                                                                            |
-| `unauthenticated` on the connection test                                | With your own daemon: the admin client key does not match the one of the daemon container.                                                                                                                                                                                                         |
+| `unauthenticated` on the connection test                                | With your own daemon: the client key (or the admin key) is wrong, or belongs to another daemon.                                                                                                                                                                                                    |
 | The invitation stays stuck                                              | The 4-digit code was not exchanged both ways (the "Invitations" and "Validate" actions).                                                                                                                                                                                                           |
 | "Your Olvid account is not linked yet"                                  | The linking code was never sent, or it expired (15 minutes).                                                                                                                                                                                                                                       |
 | Nothing arrives after a restart                                         | Messages received while offline are replayed on startup; check the integration logs.                                                                                                                                                                                                               |

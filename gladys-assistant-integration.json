@@ -426,10 +426,10 @@
         "es": "Solo para mi propio daemon"
       },
       "description": {
-        "en": "Leave these fields empty when Gladys manages the daemon: they are only read in “My own daemon” mode.",
-        "fr": "Laissez ces champs vides quand Gladys gère le démon : ils ne servent qu'en mode « Mon propre démon ».",
-        "de": "Lass diese Felder leer, wenn Gladys den Daemon verwaltet: Sie werden nur im Modus „Mein eigener Daemon“ gelesen.",
-        "es": "Deje estos campos vacíos cuando Gladys gestiona el daemon: solo se usan en el modo «Mi propio daemon»."
+        "en": "Leave these fields empty when Gladys manages the daemon. With your own daemon: its URL, then EITHER the client key of a profile you created on it (simplest: Gladys only reaches that profile), OR its admin key (Gladys picks or creates a profile and makes its own key).",
+        "fr": "Laissez ces champs vides quand Gladys gère le démon. Avec votre propre démon : son URL, puis SOIT la clé client d'un profil que vous y avez créé (le plus simple : Gladys n'accède qu'à ce profil), SOIT sa clé admin (Gladys choisit ou crée un profil et fabrique sa propre clé).",
+        "de": "Lass diese Felder leer, wenn Gladys den Daemon verwaltet. Mit deinem eigenen Daemon: seine URL, dann ENTWEDER den Client-Schlüssel eines Profils, das du darauf erstellt hast (am einfachsten: Gladys erreicht nur dieses Profil), ODER seinen Admin-Schlüssel (Gladys wählt oder erstellt ein Profil und erzeugt einen eigenen Schlüssel).",
+        "es": "Deje estos campos vacíos cuando Gladys gestiona el daemon. Con su propio daemon: su URL y, después, O BIEN la clave de cliente de un perfil que haya creado en él (lo más sencillo: Gladys solo accede a ese perfil), O BIEN su clave admin (Gladys elige o crea un perfil y genera su propia clave)."
       }
     },
     {
@@ -456,6 +456,23 @@
       }
     },
     {
+      "key": "external_client_key",
+      "type": "secret",
+      "label": {
+        "en": "Client key",
+        "fr": "Clé client",
+        "de": "Client-Schlüssel",
+        "es": "Clave de cliente"
+      },
+      "description": {
+        "en": "Your own daemon, option 1: the client key of the Olvid profile Gladys should use (created on your daemon, for instance with its CLI). Nothing else to fill in: the key gives access to that profile only. Used instead of the admin key when both are filled in.",
+        "fr": "Votre propre démon, option 1 : la clé client du profil Olvid que Gladys doit utiliser (créée sur votre démon, par exemple avec son CLI). Rien d'autre à remplir : la clé ne donne accès qu'à ce profil. Utilisée à la place de la clé admin si les deux sont remplies.",
+        "de": "Dein eigener Daemon, Option 1: der Client-Schlüssel des Olvid-Profils, das Gladys verwenden soll (auf deinem Daemon erstellt, zum Beispiel mit seiner CLI). Sonst ist nichts auszufüllen: Der Schlüssel gibt nur Zugriff auf dieses Profil. Wird statt des Admin-Schlüssels verwendet, wenn beide ausgefüllt sind.",
+        "es": "Su propio daemon, opción 1: la clave de cliente del perfil de Olvid que Gladys debe usar (creada en su daemon, por ejemplo con su CLI). No hay nada más que rellenar: la clave solo da acceso a ese perfil. Se usa en lugar de la clave admin si ambas están rellenadas."
+      },
+      "required": false
+    },
+    {
       "key": "admin_client_key",
       "type": "secret",
       "label": {
@@ -465,10 +482,10 @@
         "es": "Clave de cliente admin"
       },
       "description": {
-        "en": "Your own daemon only: its OLVID_ADMIN_CLIENT_KEY_* value. Gladys uses it once to pick its profile and mint its own key.",
-        "fr": "Uniquement pour votre propre démon : sa valeur OLVID_ADMIN_CLIENT_KEY_*. Gladys s'en sert pour choisir son profil et créer sa propre clé.",
-        "de": "Nur für deinen eigenen Daemon: sein Wert OLVID_ADMIN_CLIENT_KEY_*. Gladys verwendet ihn einmalig, um das Profil auszuwählen und einen eigenen Schlüssel zu erstellen.",
-        "es": "Solo para su propio daemon: su valor OLVID_ADMIN_CLIENT_KEY_*. Gladys la usa una sola vez para elegir su perfil y crear su propia clave."
+        "en": "Your own daemon, option 2, if you gave no client key: its OLVID_ADMIN_CLIENT_KEY_* value. Gladys uses it once to pick its profile and mint its own key.",
+        "fr": "Votre propre démon, option 2, si vous n'avez pas donné de clé client : sa valeur OLVID_ADMIN_CLIENT_KEY_*. Gladys s'en sert pour choisir son profil et créer sa propre clé.",
+        "de": "Dein eigener Daemon, Option 2, falls du keinen Client-Schlüssel angegeben hast: sein Wert OLVID_ADMIN_CLIENT_KEY_*. Gladys verwendet ihn einmalig, um das Profil auszuwählen und einen eigenen Schlüssel zu erstellen.",
+        "es": "Su propio daemon, opción 2, si no ha dado una clave de cliente: su valor OLVID_ADMIN_CLIENT_KEY_*. Gladys la usa una sola vez para elegir su perfil y crear su propia clave."
       },
       "required": false
     },
@@ -482,10 +499,10 @@
         "es": "Número del perfil de Olvid"
       },
       "description": {
-        "en": "Your own daemon only: which of its profiles to use. Leave 0 to take the first one, and create one when the daemon is empty.",
-        "fr": "Uniquement pour votre propre démon : le profil à utiliser. Laissez 0 pour prendre le premier, et en créer un si le démon est vide.",
-        "de": "Nur für deinen eigenen Daemon: das zu verwendende Profil. Lass 0, um das erste zu nehmen bzw. eines zu erstellen, wenn der Daemon leer ist.",
-        "es": "Solo para su propio daemon: el perfil que se va a usar. Deje 0 para tomar el primero, y crear uno si el daemon está vacío."
+        "en": "Option 2 only (admin key): which profile of the daemon to use. Leave 0 to take the first one, and create one when the daemon is empty.",
+        "fr": "Option 2 uniquement (clé admin) : le profil du démon à utiliser. Laissez 0 pour prendre le premier, et en créer un si le démon est vide.",
+        "de": "Nur Option 2 (Admin-Schlüssel): das zu verwendende Profil des Daemons. Lass 0, um das erste zu nehmen bzw. eines zu erstellen, wenn der Daemon leer ist.",
+        "es": "Solo opción 2 (clave admin): el perfil del daemon que se va a usar. Deje 0 para tomar el primero, y crear uno si el daemon está vacío."
       },
       "required": false,
       "default": 0,

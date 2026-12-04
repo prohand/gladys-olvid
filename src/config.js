@@ -30,11 +30,16 @@ export const DEFAULT_CONFIG = {
   // address is the DNS alias of the sub-container (see olvid/container.js).
   // http:// -> plaintext, https:// -> TLS.
   daemon_url: '',
+  // Client key of a profile the user created on their own daemon. Enough on
+  // its own: it only opens that profile, so no admin key and no profile number
+  // are needed. Secret: no default. Takes precedence over the admin key.
+  external_client_key: '',
   // Admin client key of an external daemon (its OLVID_ADMIN_CLIENT_KEY_* env
-  // variable). Secret: no default. The managed daemon generates its own.
+  // variable), for someone who lets Gladys pick or create its profile. Secret:
+  // no default. The managed daemon generates its own.
   admin_client_key: '',
-  // Olvid profile (identity) to drive. 0 = use the first profile of the daemon,
-  // and create one if the daemon holds none.
+  // Olvid profile (identity) to drive with the admin key. 0 = use the first
+  // profile of the daemon, and create one if the daemon holds none.
   identity_id: 0,
   // Details of the profile created when the daemon is empty. This is a regular
   // Olvid profile ("particulier"): no Keycloak, no configuration link.
@@ -81,6 +86,9 @@ export function normalizeConfig(raw = {}) {
     daemon_mode:
       raw.daemon_mode === DAEMON_MODES.EXTERNAL ? DAEMON_MODES.EXTERNAL : DAEMON_MODES.MANAGED,
     daemon_url: String(raw.daemon_url ?? DEFAULT_CONFIG.daemon_url).trim(),
+    external_client_key: String(
+      raw.external_client_key ?? DEFAULT_CONFIG.external_client_key,
+    ).trim(),
     admin_client_key: String(raw.admin_client_key ?? DEFAULT_CONFIG.admin_client_key).trim(),
     identity_id: Number(raw.identity_id ?? DEFAULT_CONFIG.identity_id) || 0,
     profile_first_name:
@@ -138,9 +146,13 @@ export function isManagedDaemon(config) {
  * requiresReconnect(config, normalizeConfig(newConfig));
  */
 export function requiresReconnect(previous, next) {
-  return ['daemon_mode', 'daemon_url', 'admin_client_key', 'identity_id'].some(
-    (key) => previous[key] !== next[key],
-  );
+  return [
+    'daemon_mode',
+    'daemon_url',
+    'external_client_key',
+    'admin_client_key',
+    'identity_id',
+  ].some((key) => previous[key] !== next[key]);
 }
 
 /**
@@ -161,9 +173,23 @@ export function shouldRestartSession({ sessionConnected, previous, next }) {
 }
 
 /**
+ * Tell whether the session opens the user's own profile with the client key
+ * they gave, instead of provisioning one with the admin key: no profile
+ * listing, no profile creation, no key minted.
+ * @param {Record<string, unknown>} config - Normalized configuration.
+ * @returns {boolean} True when the admin key is not used at all.
+ * @example
+ * if (usesOwnClientKey(config)) { client = createClient({ clientKey: config.external_client_key }); }
+ */
+export function usesOwnClientKey(config) {
+  return !isManagedDaemon(config) && Boolean(config.external_client_key);
+}
+
+/**
  * Tell whether the configuration holds the minimum needed to connect. The
  * managed daemon always does: its address is fixed and its key is generated,
- * so a fresh install has nothing to fill in.
+ * so a fresh install has nothing to fill in. Someone's own daemon needs its
+ * URL and one key: a client key (one profile) or the admin key.
  * @param {Record<string, unknown>} config - Normalized configuration.
  * @returns {boolean} True when the session can be opened.
  * @example
@@ -173,5 +199,5 @@ export function isConfigured(config) {
   if (isManagedDaemon(config)) {
     return true;
   }
-  return Boolean(config.daemon_url && config.admin_client_key);
+  return Boolean(config.daemon_url && (config.external_client_key || config.admin_client_key));
 }
