@@ -685,6 +685,22 @@
       "timeout_seconds": 30
     },
     {
+      "key": "recent_commands",
+      "label": {
+        "en": "Recent commands",
+        "fr": "Commandes récentes",
+        "de": "Letzte Befehle",
+        "es": "Comandos recientes"
+      },
+      "description": {
+        "en": "The commands sent to the scenes since the integration started, ready to copy into the “Commands shown by “!help”” field.",
+        "fr": "Les commandes transmises aux scènes depuis le démarrage de l'intégration, prêtes à copier dans le champ « Commandes affichées par « !aide » ».",
+        "de": "Die seit dem Start der Integration an die Szenen übermittelten Befehle, bereit zum Kopieren in das Feld „Von „!hilfe“ angezeigte Befehle“.",
+        "es": "Los comandos enviados a las escenas desde que se inició la integración, listos para copiar en el campo «Comandos mostrados por «!ayuda»»."
+      },
+      "timeout_seconds": 30
+    },
+    {
       "key": "profile_photo",
       "label": {
         "en": "Set the profile photo",

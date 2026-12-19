@@ -199,6 +199,13 @@ lesen: Trage deine Befehle dort selbst ein, durch Kommas getrennt, zum Beispiel
 - `help`, `aide`, `hilfe` und `ayuda` zeigen die Hilfe. Eine Szene, die auf
   eines dieser Wörter wartet, startet trotzdem, ohne zusätzliche Nachricht.
 
+Du musst nicht alles neu tippen: Teste deine Befehle aus Olvid und klicke dann
+im Konfigurationsbildschirm auf **Letzte Befehle**. Gladys listet die seit dem
+Start der Integration an die Szenen übermittelten Befehle auf und gibt den Wert
+des Feldes fertig vor: die aktuelle Liste plus die neuen. Entferne Tippfehler,
+bevor du ihn einfügst: Gladys weiß nicht, ob eine Szene reagiert hat, und kann
+sie daher nicht für dich aussortieren.
+
 ## In eine Unterhaltung oder Gruppe schreiben
 
 Die Szenenaktion **In eine Olvid-Unterhaltung senden** schreibt eine Nachricht

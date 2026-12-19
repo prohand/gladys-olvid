@@ -131,3 +131,52 @@ export function parseCommandList(list, prefix) {
   }
   return commands;
 }
+
+// Distinct commands kept by the history below: enough to see what was tried
+// while building scenes, small enough for the action result to stay readable.
+export const COMMAND_HISTORY_MAX = 30;
+const COMMAND_HISTORY_MAX_LINE_LENGTH = 200;
+
+/**
+ * @description Remember the commands passed to the scenes, for the
+ * `recent_commands` action: the administrator picks the right ones for the
+ * `command_list` instead of retyping them.
+ *
+ * Why a list to pick from, and not a `command_list` filled automatically: the
+ * SDK does not say whether a scene matched a command, so a typo looks exactly
+ * like a real command and would end up in the help. Kept in memory only
+ * (since the integration started): it serves a test session in front of the
+ * scene editor, not an audit log.
+ * @param {object} [options] - Options.
+ * @param {number} [options.max] - Distinct commands kept; the oldest go first.
+ * @returns {{ record: Function, list: Function }} The history.
+ * @example
+ * const history = createCommandHistory();
+ * history.record({ command: 'garage', arguments: 'open' });
+ * history.list(); // [{ line: 'garage open', count: 1 }]
+ */
+export function createCommandHistory({ max = COMMAND_HISTORY_MAX } = {}) {
+  // Insertion order = order of the last use: the latest is at the end.
+  const entries = new Map();
+  return {
+    record: ({ command, arguments: args = '' }) => {
+      const line = `${command} ${args}`
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, COMMAND_HISTORY_MAX_LINE_LENGTH);
+      if (line === '') {
+        return;
+      }
+      // "!garage Open" and "!garage open" are one entry: the last spelling wins.
+      const key = line.toLowerCase();
+      const count = (entries.get(key)?.count ?? 0) + 1;
+      entries.delete(key);
+      entries.set(key, { line, count });
+      if (entries.size > max) {
+        entries.delete(entries.keys().next().value);
+      }
+    },
+    // The most recent first.
+    list: () => [...entries.values()].reverse().map((entry) => ({ ...entry })),
+  };
+}

@@ -111,6 +111,7 @@ export function looksLikeLinkCode(text) {
  * @param {string} [deps.commandPrefix] - The `command_prefix` of the configuration ('off' or absent: no commands).
  * @param {boolean} [deps.ignoreUnlinked] - Answer nothing to an unlinked contact (`ignore_unlinked_contacts`).
  * @param {string} [deps.commandList] - The `command_list` of the configuration, shown by the help.
+ * @param {object} [deps.commandHistory] - Commands passed to the scenes (createCommandHistory).
  * @param {object} incoming - The message, as normalized by the daemon module.
  * @returns {Promise<void>} Resolves once the message has been handled.
  * @example
@@ -125,6 +126,7 @@ export async function handleIncomingMessage(
     commandPrefix = null,
     ignoreUnlinked = false,
     commandList = '',
+    commandHistory = null,
   },
   { contactKey, contactName, text, attachmentsCount, receivedAt },
 ) {
@@ -149,7 +151,7 @@ export async function handleIncomingMessage(
       return;
     }
     const handled = await handleCommand(
-      { gladys, daemon, languages, commandPrefix, commandList },
+      { gladys, daemon, languages, commandPrefix, commandList, commandHistory },
       { contactKey, contactName, receivedAt, command },
     );
     if (handled) {
@@ -235,7 +237,7 @@ async function answerUnlinked({ linkAttempts, reply, ignoreUnlinked }, { contact
  * @returns {Promise<boolean>} False when the contact is not linked (nothing was sent).
  */
 async function handleCommand(
-  { gladys, daemon, languages, commandPrefix, commandList },
+  { gladys, daemon, languages, commandPrefix, commandList, commandHistory },
   { contactKey, contactName, receivedAt, command },
 ) {
   const shortKey = shortenContactKey(contactKey);
@@ -296,6 +298,8 @@ async function handleCommand(
     return true;
   }
   logger.info(`Command "${command.command}" from ${shortKey} sent to the scenes`);
+  // Only a command that reached the scenes: not the help, not a stale or failed one.
+  commandHistory?.record(command);
   await reply('command_sent', { command: command.command });
   return true;
 }
