@@ -6,6 +6,9 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- New **help command** (`!help`, `!aide`, `!hilfe`, `!ayuda`): a linked account gets how commands work and the list typed in the new **Commands shown by “!help”** field (Gladys cannot read the scenes, so the list is typed by hand). A scene waiting for one of these words still runs.
+- The profile of the daemon Gladys manages gets the **Gladys logo** as its photo, once, when it has none. A photo removed afterwards does not come back; someone's own daemon is never touched.
+
 ## [1.7.0] - 2026-12-04
 
 - Maintenance release, no functional change.

@@ -63,6 +63,10 @@ paste the address (`https://…`) of a JPEG or PNG image of 5 MB at most. Gladys
 downloads it and sets it on its Olvid profile. Leave the address empty to remove
 the photo.
 
+With the daemon Gladys manages, the profile gets the **Gladys logo** as its
+photo on the first start, when it has none yet. Only once: a photo you remove
+does not come back. Your own daemon is never touched.
+
 The last section of the page, **My own daemon only**, stays empty when Gladys
 manages the daemon.
 
@@ -170,6 +174,17 @@ Good to know:
 - the **Prefix of the scene commands** field lets you pick `!`, `/` or `#`, or
   turn the commands off ("No commands"): every message then goes to the
   assistant.
+
+### Help: `!help`
+
+Send `!help`: Gladys explains how commands work and lists the ones of the
+**Commands shown by “!help”** field. Gladys cannot read your scenes: type your
+commands there yourself, separated by commas, for example
+`garage open, garage close, alarm on`. The prefix is added for you.
+
+- only linked accounts get the help;
+- `help`, `aide`, `hilfe` and `ayuda` show the help. A scene waiting for one of
+  these words still runs, without an extra message.
 
 ## Posting in a discussion or a group
 

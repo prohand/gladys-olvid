@@ -365,3 +365,84 @@ test('with unlinked contacts ignored, code guesses are still bounded', async () 
   await handleIncomingMessage(deps, incoming('BADCODE9'));
   assert.equal(linkCalls(), LINK_ATTEMPTS_MAX, 'no more linking attempt once over the limit');
 });
+
+// --- Help command ---------------------------------------------------------------
+
+test('the help lists the commands of the form, in the language of the user', async () => {
+  const gladys = createFakeGladys({ contacts: linkedToJohn });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    {
+      gladys,
+      daemon,
+      languages: new Map(),
+      commandPrefix: '!',
+      commandList: 'garage open, alarm on',
+    },
+    incoming('!aide', fresh()),
+  );
+
+  assert.equal(daemon.sent.length, 1, 'the help only, no "command sent"');
+  assert.match(daemon.sent[0].text, /^Commandes : envoyez !/);
+  assert.match(daemon.sent[0].text, /Commandes disponibles :\n• !garage open\n• !alarm on$/);
+  assert.ok(!gladys.calls.some((c) => c.method === 'publishMessage'), 'never sent to the brain');
+  // A scene built on that word keeps working.
+  const event = gladys.calls.find((c) => c.method === 'publishSceneEvent');
+  assert.equal(event.data.command, 'aide');
+});
+
+test('without a command list, the help says where to add one', async () => {
+  const gladys = createFakeGladys({
+    contacts: [{ contact_id: CONTACT, user: { ...JOHN, language: 'en' } }],
+  });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), commandPrefix: '/' },
+    incoming('/help', fresh()),
+  );
+
+  assert.match(daemon.sent[0].text, /send \/ followed by a word/);
+  assert.match(daemon.sent[0].text, /No command list was filled in/);
+});
+
+test('an unlinked contact gets no help, only the linking instructions', async () => {
+  const gladys = createFakeGladys();
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), commandPrefix: '!', commandList: 'garage open' },
+    incoming('!help', fresh()),
+  );
+
+  assert.equal(daemon.sent.length, 1);
+  assert.match(daemon.sent[0].text, /not linked/);
+  assert.doesNotMatch(daemon.sent[0].text, /garage/);
+});
+
+test('the help is answered even when the scenes cannot be reached', async () => {
+  const gladys = createFakeGladys({ contacts: linkedToJohn, sceneEventError: new Error('429') });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), commandPrefix: '!' },
+    incoming('!help', fresh()),
+  );
+
+  assert.equal(daemon.sent.length, 1);
+  assert.match(daemon.sent[0].text, /^Commandes/);
+});
+
+test('a help caught up late is answered, but not passed to the scenes', async () => {
+  const gladys = createFakeGladys({ contacts: linkedToJohn });
+  const daemon = createFakeDaemon();
+
+  await handleIncomingMessage(
+    { gladys, daemon, languages: new Map(), commandPrefix: '!' },
+    incoming('!help', { receivedAt: new Date(Date.now() - 3_600_000) }),
+  );
+
+  assert.match(daemon.sent[0].text, /^Commandes/);
+  assert.ok(!gladys.calls.some((c) => c.method === 'publishSceneEvent'));
+});

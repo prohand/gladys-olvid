@@ -68,6 +68,10 @@ festlegen**: Füge die Adresse (`https://…`) eines JPEG- oder PNG-Bildes von
 höchstens 5 MB ein. Gladys lädt es herunter und setzt es in ihrem Olvid-Profil.
 Lass die Adresse leer, um das Foto zu entfernen.
 
+Mit dem von Gladys verwalteten Daemon erhält das Profil beim ersten Start das
+**Gladys-Logo** als Foto, wenn es noch keines hat. Nur einmal: Ein Foto, das du
+entfernst, kommt nicht zurück. Dein eigener Daemon wird nie angefasst.
+
 Der letzte Abschnitt der Seite, **Nur für meinen eigenen Daemon**, bleibt leer,
 wenn Gladys den Daemon verwaltet.
 
@@ -183,6 +187,17 @@ Gut zu wissen:
 - im Feld **Präfix der Szenenbefehle** wählst du `!`, `/` oder `#`, oder du
   schaltest die Befehle ab („Keine Befehle“): Dann gehen alle Nachrichten an
   den Assistenten.
+
+### Hilfe: `!hilfe`
+
+Sende `!hilfe` (oder `!help`): Gladys erklärt die Befehle und listet die aus dem
+Feld **Von „!hilfe“ angezeigte Befehle** auf. Gladys kann deine Szenen nicht
+lesen: Trage deine Befehle dort selbst ein, durch Kommas getrennt, zum Beispiel
+`garage auf, garage zu, alarm an`. Das Präfix wird automatisch ergänzt.
+
+- nur verknüpfte Konten erhalten die Hilfe;
+- `help`, `aide`, `hilfe` und `ayuda` zeigen die Hilfe. Eine Szene, die auf
+  eines dieser Wörter wartet, startet trotzdem, ohne zusätzliche Nachricht.
 
 ## In eine Unterhaltung oder Gruppe schreiben
 

@@ -21,6 +21,8 @@
 // The SDK reads them automatically: `new GladysIntegration()` is enough.
 // -----------------------------------------------------------------------------
 
+import { readFile } from 'node:fs/promises';
+
 import { GladysIntegration, logger } from '@gladysassistant/integration-sdk';
 
 import { buildActions } from './src/actions.js';
@@ -81,6 +83,7 @@ const daemon = new OlvidDaemon({
         linkAttempts,
         commandPrefix: config.command_prefix,
         ignoreUnlinked: config.ignore_unlinked_contacts,
+        commandList: config.command_list,
       },
       message,
     ),
@@ -91,6 +94,13 @@ const daemon = new OlvidDaemon({
   // The client key the integration minted for itself: stored in the config,
   // outside the manifest config_schema (free internal storage, never rendered).
   saveClientKey: (clientKey) => saveInternalConfig({ client_key: clientKey }),
+  // The photo the profile of the managed daemon gets once, when it has none:
+  // the Gladys logo, shipped in the image (no download at startup).
+  loadDefaultPhoto: async () => ({
+    payload: new Uint8Array(await readFile(new URL('./assets/gladys-logo.png', import.meta.url))),
+    extension: 'png',
+  }),
+  saveDefaultPhotoApplied: () => saveInternalConfig({ default_photo_applied: true }),
 });
 
 /**

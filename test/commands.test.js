@@ -1,7 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { COMMAND_MAX_AGE_MS, COMMANDS_OFF, isStaleCommand, parseCommand } from '../src/commands.js';
+import {
+  COMMAND_MAX_AGE_MS,
+  COMMANDS_OFF,
+  isHelpCommand,
+  isStaleCommand,
+  parseCommand,
+  parseCommandList,
+} from '../src/commands.js';
 
 test('parseCommand splits the command word from its arguments', () => {
   assert.deepEqual(parseCommand('!garage open', '!'), { command: 'garage', arguments: 'open' });
@@ -52,4 +59,31 @@ test('isStaleCommand drops a command caught up long after it was sent', () => {
   // No usable date: the message is live, the daemon just did not stamp it.
   assert.equal(isStaleCommand(undefined, now), false);
   assert.equal(isStaleCommand(new Date('invalid'), now), false);
+});
+
+test('isHelpCommand knows the help word of every language', () => {
+  for (const word of ['help', 'aide', 'hilfe', 'ayuda']) {
+    assert.equal(isHelpCommand(word), true, word);
+  }
+  assert.equal(isHelpCommand('garage'), false);
+  // parseCommand lowercases: "!Aide" is a help command too.
+  assert.equal(isHelpCommand(parseCommand('!Aide', '!').command), true);
+});
+
+test('parseCommandList writes each command with the prefix in use', () => {
+  assert.deepEqual(parseCommandList('garage open, !alarm on; /lights', '!'), [
+    '!garage open',
+    '!alarm on',
+    '!lights',
+  ]);
+  assert.deepEqual(parseCommandList('garage open', '/'), ['/garage open']);
+});
+
+test('parseCommandList drops empty items and duplicates, and is bounded', () => {
+  assert.deepEqual(parseCommandList(' , garage ,, !garage ;', '!'), ['!garage']);
+  assert.deepEqual(parseCommandList('', '!'), []);
+  assert.deepEqual(parseCommandList('garage', COMMANDS_OFF), []);
+  const many = Array.from({ length: 80 }, (_, i) => `c${i}`).join(',');
+  assert.equal(parseCommandList(many, '!').length, 50);
+  assert.equal(parseCommandList('x'.repeat(500), '!')[0].length, 201);
 });

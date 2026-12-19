@@ -417,6 +417,29 @@
       ]
     },
     {
+      "key": "command_list",
+      "type": "string",
+      "label": {
+        "en": "Commands shown by “!help”",
+        "fr": "Commandes affichées par « !aide »",
+        "de": "Von „!hilfe“ angezeigte Befehle",
+        "es": "Comandos mostrados por «!ayuda»"
+      },
+      "description": {
+        "en": "Optional. The commands your scenes answer to, separated by commas: a linked account sending “!help” gets this list along with how commands work. Gladys cannot read your scenes, hence this field.",
+        "fr": "Facultatif. Les commandes auxquelles vos scènes répondent, séparées par des virgules : un compte lié qui envoie « !aide » (ou « !help ») reçoit cette liste et le mode d'emploi des commandes. Gladys ne sait pas lire vos scènes, d'où ce champ.",
+        "de": "Optional. Die Befehle, auf die deine Szenen reagieren, durch Kommas getrennt: Ein verknüpftes Konto, das „!hilfe“ (oder „!help“) sendet, erhält diese Liste und die Anleitung der Befehle. Gladys kann deine Szenen nicht lesen, daher dieses Feld.",
+        "es": "Opcional. Los comandos a los que responden sus escenas, separados por comas: una cuenta vinculada que envía «!ayuda» (o «!help») recibe esta lista y el modo de uso de los comandos. Gladys no puede leer sus escenas, de ahí este campo."
+      },
+      "required": false,
+      "placeholder": {
+        "en": "garage open, garage close, alarm on",
+        "fr": "garage ouvre, garage ferme, alarme on",
+        "de": "garage auf, garage zu, alarm an",
+        "es": "garaje abrir, garaje cerrar, alarma on"
+      }
+    },
+    {
       "key": "own_daemon",
       "type": "section",
       "label": {

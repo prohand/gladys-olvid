@@ -66,6 +66,10 @@ photo du profil** : collez l'adresse (`https://…`) d'une image JPEG ou PNG de
 5 Mo au plus. Gladys la télécharge et la pose sur son profil Olvid. Laissez
 l'adresse vide pour retirer la photo.
 
+Avec le démon géré par Gladys, le profil reçoit le **logo de Gladys** comme
+photo au premier démarrage, s'il n'en a pas encore. Une seule fois : une photo
+que vous retirez ne revient pas. Votre propre démon n'est jamais touché.
+
 La dernière section de la page, **Uniquement pour mon propre démon**, reste vide
 quand Gladys gère le démon.
 
@@ -177,6 +181,18 @@ Un message qui commence par **`!`** n'est pas envoyé à l'assistant : c'est une
 - le champ **Préfixe des commandes de scène** permet de choisir `!`, `/` ou
   `#`, ou de couper les commandes (« Pas de commandes ») : tous les messages
   vont alors à l'assistant.
+
+### L'aide : `!aide`
+
+Envoyez `!aide` (ou `!help`) : Gladys rappelle comment marchent les commandes
+et liste celles du champ **Commandes affichées par « !aide »**. Gladys ne sait
+pas lire vos scènes : tapez-y vous-même vos commandes, séparées par des
+virgules, par exemple `garage ouvre, garage ferme, alarme on`. Le préfixe est
+ajouté tout seul.
+
+- seuls les comptes liés reçoivent l'aide ;
+- `help`, `aide`, `hilfe` et `ayuda` affichent l'aide. Une scène qui attend un
+  de ces mots est quand même lancée, sans message en plus.
 
 ## Écrire dans une discussion ou un groupe
 

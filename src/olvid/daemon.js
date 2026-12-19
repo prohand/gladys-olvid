@@ -125,6 +125,9 @@ export class OlvidDaemon {
    * @param {Function} options.onIncomingMessage - `({ contactKey, contactName, text, attachmentsCount, receivedAt }) => Promise`.
    * @param {Function} options.onConnectionChange - `(connected, message?) => Promise`, mirrored to the Gladys UI.
    * @param {Function} options.saveClientKey - `(clientKey) => Promise`, persists the minted key in the integration config.
+   * @param {Function} [options.loadDefaultPhoto] - `() => Promise<{ payload, extension }>`, the photo
+   *   given once to the profile of the managed daemon when it has none (the Gladys logo). Absent: none.
+   * @param {Function} [options.saveDefaultPhotoApplied] - `() => Promise`, records that it was given.
    * @param {Function} [options.createClient] - Builds an identity-scoped client (seam for the tests).
    * @param {Function} [options.createAdminClient] - Builds an admin client (seam for the tests).
    * @param {number} [options.rpcTimeoutMs] - Longest wait for one answer of the daemon.
@@ -137,6 +140,8 @@ export class OlvidDaemon {
     onIncomingMessage,
     onConnectionChange,
     saveClientKey,
+    loadDefaultPhoto = null,
+    saveDefaultPhotoApplied = async () => {},
     createClient = (options) => new OlvidClient(options),
     createAdminClient = (options) => new OlvidAdminClient(options),
     rpcTimeoutMs = RPC_TIMEOUT_MS,
@@ -146,6 +151,8 @@ export class OlvidDaemon {
     this.onIncomingMessage = onIncomingMessage;
     this.onConnectionChange = onConnectionChange;
     this.saveClientKey = saveClientKey;
+    this.loadDefaultPhoto = loadDefaultPhoto;
+    this.saveDefaultPhotoApplied = saveDefaultPhotoApplied;
     this.createClient = createClient;
     this.createAdminClient = createAdminClient;
     this.rpcTimeoutMs = rpcTimeoutMs;
@@ -356,6 +363,7 @@ export class OlvidDaemon {
     this.watchClientStop(client);
     await this.applyIdentitySettings();
     await this.applyProfileNameOnConnect();
+    await this.applyDefaultPhotoOnConnect();
     await this.refreshContacts();
     this.subscribe();
     this.startHealthChecks();
@@ -665,6 +673,11 @@ export class OlvidDaemon {
       // instead of landing here — so whatever we already hold is the truth.
       daemon_url: config.daemon_url || this.config?.daemon_url || '',
       admin_client_key: config.admin_client_key || this.config?.admin_client_key || '',
+      // Stored asynchronously in Gladys too: a form saved meanwhile must not
+      // bring the default photo back.
+      default_photo_applied: Boolean(
+        config.default_photo_applied || this.config?.default_photo_applied,
+      ),
     };
     if (!this.client) {
       this.profileNamePending ||= nameChanged;
@@ -697,6 +710,42 @@ export class OlvidDaemon {
       this.profileNamePending = false;
     } catch (e) {
       logger.warn(`Updating the name of the Olvid profile failed: ${describeOlvidError(e)}`);
+    }
+  }
+
+  /**
+   * @description Give the profile of the managed daemon the Gladys logo as
+   * photo, ONCE: a profile created by the integration has no photo, and a
+   * blank avatar in the contact list of Olvid says nothing about who writes.
+   * Never on someone's own daemon (its profile is theirs, as its name), never
+   * over a photo already there, and never again once done — a photo removed on
+   * purpose stays removed. A profile that already has a photo counts as done.
+   * A failure leaves the session open and is retried at the next connection.
+   * @returns {Promise<void>} Resolves once done; never rejects.
+   * @example
+   * await this.applyDefaultPhotoOnConnect();
+   */
+  async applyDefaultPhotoOnConnect() {
+    if (!this.loadDefaultPhoto || !isManagedDaemon(this.config)) {
+      return;
+    }
+    if (this.config.default_photo_applied) {
+      return;
+    }
+    try {
+      // Asked to the profile itself: the one listed by the admin client at
+      // provisioning may predate a photo set since.
+      const identity = await this.rpc(this.client.identityGet(), 'profile');
+      if (!identity.hasAPhoto) {
+        await this.setProfilePhoto(await this.loadDefaultPhoto());
+        logger.info('Gladys logo set as the photo of the Olvid profile');
+      }
+      this.config.default_photo_applied = true;
+      await this.saveDefaultPhotoApplied();
+    } catch (e) {
+      logger.warn(
+        `Setting the default photo of the Olvid profile failed: ${describeOlvidError(e)}`,
+      );
     }
   }
 
@@ -783,6 +832,11 @@ export class OlvidDaemon {
     this.assertConnected();
     await this.rpc(this.client.identityRemovePhoto(), 'profile photo removal');
     logger.info('Olvid profile photo removed');
+    // A choice of the user: the Gladys logo must not come back in its place.
+    if (!this.config.default_photo_applied) {
+      this.config.default_photo_applied = true;
+      await this.saveDefaultPhotoApplied();
+    }
   }
 
   // --- Contacts --------------------------------------------------------------

@@ -74,6 +74,40 @@ const TEXTS = {
     de: `Befehl „${command}“ zu spät empfangen (Gladys war nicht erreichbar): Er wurde nicht ausgeführt. Sende ihn bei Bedarf erneut.`,
     es: `Comando «${command}» recibido demasiado tarde (Gladys no estaba disponible): no se ha ejecutado. Vuelva a enviarlo si es necesario.`,
   }),
+  // `commands`: the lines of the `command_list` (parseCommandList), maybe none.
+  command_help: ({ prefix, commands = [] }) => {
+    const list = commands.map((command) => `• ${command}`).join('\n');
+    return {
+      en:
+        `Commands: send ${prefix} followed by a word, e.g. “${prefix}garage open”. ` +
+        'It starts the Gladys scenes that use the “Olvid command received” trigger with that word. ' +
+        'Any other message goes to the assistant.\n\n' +
+        (list
+          ? `Available commands:\n${list}`
+          : 'No command list was filled in: it can be added in Gladys → Integrations → Olvid.'),
+      fr:
+        `Commandes : envoyez ${prefix} suivi d'un mot, par exemple « ${prefix}garage ouvre ». ` +
+        'Cela lance les scènes Gladys qui utilisent le déclencheur « Commande Olvid reçue » avec ce mot. ' +
+        "Tout autre message va à l'assistant.\n\n" +
+        (list
+          ? `Commandes disponibles :\n${list}`
+          : "Aucune liste de commandes n'a été renseignée : elle peut être ajoutée dans Gladys → Intégrations → Olvid."),
+      de:
+        `Befehle: Sende ${prefix} gefolgt von einem Wort, z. B. „${prefix}garage auf“. ` +
+        'Damit starten die Gladys-Szenen mit dem Auslöser „Olvid-Befehl empfangen“ für dieses Wort. ' +
+        'Jede andere Nachricht geht an den Assistenten.\n\n' +
+        (list
+          ? `Verfügbare Befehle:\n${list}`
+          : 'Es wurde keine Befehlsliste eingetragen: Sie kann in Gladys → Integrationen → Olvid hinzugefügt werden.'),
+      es:
+        `Comandos: envíe ${prefix} seguido de una palabra, por ejemplo «${prefix}garaje abrir». ` +
+        'Esto inicia las escenas de Gladys que usan el disparador «Comando de Olvid recibido» con esa palabra. ' +
+        'Cualquier otro mensaje va al asistente.\n\n' +
+        (list
+          ? `Comandos disponibles:\n${list}`
+          : 'No se ha indicado ninguna lista de comandos: puede añadirse en Gladys → Integraciones → Olvid.'),
+    };
+  },
   command_failed: {
     en: 'Gladys could not run your command, please try again.',
     fr: "Gladys n'a pas pu exécuter votre commande, merci de réessayer.",

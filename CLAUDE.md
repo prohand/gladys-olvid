@@ -94,6 +94,11 @@ src/i18n.js, src/text.js channel texts in the contact's language, truncation
   brain. The core matches by equality only, hence the command word split out of the text. Linked
   or not is asked to `getContacts()` at each command (a revocation is not notified), and a
   caught-up command older than 5 minutes is dropped.
+- **`!help` cannot list the scenes**: the SDK has no scene listing and `publishSceneEvent` does
+  not say whether a scene matched, so the help shows `command_list`, typed by the administrator.
+  The help words (`HELP_COMMANDS`) still fire the trigger, silently.
+- **The Gladys logo** (`assets/gladys-logo.png`) is given once to the managed daemon's profile when
+  it has no photo; `default_photo_applied` (internal key) keeps a removed photo from coming back.
 - **Groups are send-only**: joined only with `accept_group_invitations` (off by default), their
   incoming messages are ignored (no brain, no command). Scenes target a discussion by a code,
   `encodeDiscussionCode` = sha256 of the discussion bytes identifier, 16 hex chars: stable across

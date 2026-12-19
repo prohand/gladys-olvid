@@ -895,6 +895,93 @@ test('a photo the daemon acknowledges without keeping it is reported as a failur
   await daemon.stop();
 });
 
+// The Gladys logo, given once to the profile of the managed daemon.
+async function withDefaultPhoto(olvid, overrides = {}) {
+  const { mkdtemp } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const photoDir = join(await mkdtemp(join(tmpdir(), 'olvid-photo-')), 'tmp');
+  const logo = { payload: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]), extension: 'png' };
+  const saved = [];
+  const built = build(olvid, {
+    photoDir,
+    loadDefaultPhoto: async () => logo,
+    saveDefaultPhotoApplied: async () => saved.push(true),
+    ...overrides,
+  });
+  return { ...built, logo, saved };
+}
+
+test('the managed daemon profile gets the Gladys logo once, when it has no photo', async () => {
+  const olvid = createFakeOlvid();
+  const { daemon, logo, saved } = await withDefaultPhoto(olvid);
+
+  await daemon.start(config());
+
+  assert.deepEqual(olvid.state.photo.payload, logo.payload);
+  assert.deepEqual(saved, [true]);
+
+  // Removed on purpose: it must not come back at the next connection.
+  await daemon.removeProfilePhoto();
+  await daemon.start(daemon.config);
+  assert.equal(olvid.state.photo, null);
+  assert.deepEqual(saved, [true]);
+
+  await daemon.stop();
+});
+
+test('the Gladys logo never replaces a photo, and is never given twice', async () => {
+  const olvid = createFakeOlvid({ identities: [{ id: 1n, displayName: 'Gladys Assistant' }] });
+  olvid.state.photo = { filePath: 'mine.jpg', payload: new Uint8Array([1]) };
+  const { daemon, saved } = await withDefaultPhoto(olvid);
+
+  await daemon.start(config());
+
+  assert.equal(olvid.state.photo.filePath, 'mine.jpg', 'the photo there is kept');
+  assert.deepEqual(saved, [true], 'counts as done');
+
+  // Already given once (stored in Gladys): never again, photo or not.
+  const other = createFakeOlvid();
+  const again = await withDefaultPhoto(other);
+  await again.daemon.start(config({ default_photo_applied: true }));
+  assert.equal(other.state.photo, null);
+  assert.deepEqual(again.saved, []);
+
+  await daemon.stop();
+  await again.daemon.stop();
+});
+
+test('the profile of an own daemon never gets the Gladys logo', async () => {
+  const olvid = createFakeOlvid({ identities: [{ id: 1n, displayName: 'Ma Maison' }] });
+  const { daemon, saved } = await withDefaultPhoto(olvid);
+
+  await daemon.start(config({ daemon_mode: 'external' }));
+
+  assert.equal(olvid.state.photo, null);
+  assert.deepEqual(saved, []);
+
+  await daemon.stop();
+});
+
+test('a failed default photo leaves the session open, and is tried again', async () => {
+  const olvid = createFakeOlvid();
+  olvid.state.dropPhoto = true;
+  const { daemon, statuses, saved } = await withDefaultPhoto(olvid);
+
+  await daemon.start(config());
+
+  assert.equal(daemon.connected, true);
+  assert.deepEqual(statuses, [{ connected: true, message: undefined }]);
+  assert.deepEqual(saved, [], 'not recorded: the next connection tries again');
+
+  olvid.state.dropPhoto = false;
+  await daemon.start(daemon.config);
+  assert.ok(olvid.state.photo);
+  assert.deepEqual(saved, [true]);
+
+  await daemon.stop();
+});
+
 test('no photo can be set without a session', async () => {
   const { daemon } = build(createFakeOlvid());
   await assert.rejects(
