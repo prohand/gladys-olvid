@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-19
+
 - New **help command** (`!help`, `!aide`, `!hilfe`, `!ayuda`): a linked account gets how commands work and the list typed in the new **Commands shown by “!help”** field (Gladys cannot read the scenes, so the list is typed by hand). A scene waiting for one of these words still runs.
 - The profile of the daemon Gladys manages gets the **Gladys logo** as its photo, once, when it has none. A photo removed afterwards does not come back; someone's own daemon is never touched.
 
@@ -178,7 +180,8 @@ First public release.
 - Create the daemon volumes writable before starting the container
 - Give the daemon a temporary folder it is allowed to execute from
 
-[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/prohand/gladys-olvid/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/prohand/gladys-olvid/compare/v1.6.2...v1.7.0
 [1.6.2]: https://github.com/prohand/gladys-olvid/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/prohand/gladys-olvid/compare/v1.6.0...v1.6.1
