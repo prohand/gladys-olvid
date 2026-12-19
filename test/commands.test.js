@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   COMMAND_MAX_AGE_MS,
   COMMANDS_OFF,
+  createCommandHistory,
   isHelpCommand,
   isStaleCommand,
   parseCommand,
@@ -86,4 +87,34 @@ test('parseCommandList drops empty items and duplicates, and is bounded', () => 
   const many = Array.from({ length: 80 }, (_, i) => `c${i}`).join(',');
   assert.equal(parseCommandList(many, '!').length, 50);
   assert.equal(parseCommandList('x'.repeat(500), '!')[0].length, 201);
+});
+
+test('the command history counts each command, the latest first', () => {
+  const history = createCommandHistory();
+  history.record({ command: 'garage', arguments: 'open' });
+  history.record({ command: 'alarm', arguments: '' });
+  history.record({ command: 'garage', arguments: 'Open' });
+  assert.deepEqual(history.list(), [
+    { line: 'garage Open', count: 2 },
+    { line: 'alarm', count: 1 },
+  ]);
+});
+
+test('the command history forgets the oldest command past its size', () => {
+  const history = createCommandHistory({ max: 2 });
+  history.record({ command: 'a', arguments: '' });
+  history.record({ command: 'b', arguments: '' });
+  history.record({ command: 'a', arguments: '' });
+  history.record({ command: 'c', arguments: '' });
+  assert.deepEqual(
+    history.list().map((entry) => entry.line),
+    ['c', 'a'],
+  );
+});
+
+test('the command history hands out copies', () => {
+  const history = createCommandHistory();
+  history.record({ command: 'garage', arguments: 'open' });
+  history.list()[0].count = 99;
+  assert.equal(history.list()[0].count, 1);
 });

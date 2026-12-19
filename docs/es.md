@@ -196,6 +196,13 @@ escenas: escriba allí usted mismo sus comandos, separados por comas, por ejempl
 - `help`, `aide`, `hilfe` y `ayuda` muestran la ayuda. Una escena que espera una
   de estas palabras se inicia igualmente, sin mensaje adicional.
 
+No hace falta volver a escribirlo todo: pruebe sus comandos desde Olvid y luego
+haga clic en **Comandos recientes** en la pantalla de configuración. Gladys
+lista los comandos enviados a las escenas desde que se inició la integración y
+da el valor del campo listo para pegar: la lista actual más los nuevos. Quite
+las erratas antes de pegarlo: Gladys no sabe si una escena ha respondido, así
+que no puede descartarlas por usted.
+
 ## Escribir en una conversación o un grupo
 
 La acción de escena **Enviar a una conversación de Olvid** escribe un mensaje

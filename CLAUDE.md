@@ -45,7 +45,7 @@ src/olvid/attachments.js attachments handling
 src/olvid/photo.js       profile photo download (URL -> JPEG/PNG, bounded size and time)
 src/olvid/identifiers.js contact key helpers (shortened in logs)
 src/messaging.js         incoming message -> link code, scene command or Gladys message; contact languages
-src/commands.js          "!garage open" -> command + arguments; stale commands (5 min) are not run
+src/commands.js          "!garage open" -> command + arguments; stale commands (5 min) are not run; recent commands history
 src/actions.js           Configuration screen buttons (invitation link, list discussions...)
 src/sceneActions.js      scene_actions handlers: send_to_discussion (code -> any discussion or group)
 src/hostApi.js           while not connected to Gladys: probes the host API, logs the cause (firewall...)
@@ -96,7 +96,9 @@ src/i18n.js, src/text.js channel texts in the contact's language, truncation
   caught-up command older than 5 minutes is dropped.
 - **`!help` cannot list the scenes**: the SDK has no scene listing and `publishSceneEvent` does
   not say whether a scene matched, so the help shows `command_list`, typed by the administrator.
-  The help words (`HELP_COMMANDS`) still fire the trigger, silently.
+  The help words (`HELP_COMMANDS`) still fire the trigger, silently. The `recent_commands`
+  button shows the commands passed to the scenes (`createCommandHistory`, in memory, 30 at most)
+  with the field value ready to paste — never filled automatically, a typo looks like a command.
 - **The Gladys logo** (`assets/gladys-logo.png`) is given once to the managed daemon's profile when
   it has no photo; `default_photo_applied` (internal key) keeps a removed photo from coming back.
 - **Groups are send-only**: joined only with `accept_group_invitations` (off by default), their

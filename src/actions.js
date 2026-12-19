@@ -15,10 +15,13 @@
 //
 // And `profile_photo`, the photo contacts see on the Gladys profile,
 // `list_contacts`, who can talk to Gladys and which Gladys user each one is
-// linked to, and `list_discussions`, the codes a scene uses to post in a
-// discussion or a group.
+// linked to, `list_discussions`, the codes a scene uses to post in a
+// discussion or a group, and `recent_commands`, the commands sent lately, to
+// pick from for the help list.
 // -----------------------------------------------------------------------------
 
+import { COMMANDS_OFF, createCommandHistory, parseCommandList } from './commands.js';
+import { normalizeConfig } from './config.js';
 import { describeOlvidError } from './olvid/daemon.js';
 import { shortenContactKey } from './olvid/identifiers.js';
 import { downloadProfilePhoto } from './olvid/photo.js';
@@ -76,6 +79,54 @@ const DISCUSSION_WORDS = {
   },
 };
 
+// Words of the recent commands, per language of the Configuration screen.
+const RECENT_COMMAND_WORDS = {
+  en: {
+    off: 'Commands are turned off (“Prefix of the scene commands” field).',
+    none: (prefix) =>
+      `No command sent to the scenes since the integration started. Send one from Olvid, such as “${prefix}garage open”, then click again.`,
+    head: 'Commands sent to the scenes since the integration started, the latest first:',
+    times: (count) => `${count} time(s)`,
+    listed: 'already in the help list',
+    paste:
+      'To show them all with the help, put this in the “Commands shown by “!help”” field (remove the wrong ones first):',
+    allListed: 'All of them are already in the help list.',
+  },
+  fr: {
+    off: 'Les commandes sont coupées (champ « Préfixe des commandes de scène »).',
+    none: (prefix) =>
+      `Aucune commande transmise aux scènes depuis le démarrage de l'intégration. Envoyez-en une depuis Olvid, comme « ${prefix}garage ouvre », puis cliquez à nouveau.`,
+    head: "Commandes transmises aux scènes depuis le démarrage de l'intégration, la plus récente d'abord :",
+    times: (count) => `${count} fois`,
+    listed: "déjà dans la liste de l'aide",
+    paste:
+      "Pour toutes les afficher avec l'aide, mettez ceci dans le champ « Commandes affichées par « !aide » » (retirez d'abord les mauvaises) :",
+    allListed: "Elles sont toutes déjà dans la liste de l'aide.",
+  },
+  de: {
+    off: 'Befehle sind ausgeschaltet (Feld „Präfix der Szenenbefehle“).',
+    none: (prefix) =>
+      `Seit dem Start der Integration wurde kein Befehl an die Szenen übermittelt. Sende einen aus Olvid, etwa „${prefix}garage auf“, und klicke dann erneut.`,
+    head: 'Seit dem Start der Integration an die Szenen übermittelte Befehle, der neueste zuerst:',
+    times: (count) => `${count}-mal`,
+    listed: 'schon in der Hilfeliste',
+    paste:
+      'Um alle mit der Hilfe anzuzeigen, trage dies in das Feld „Von „!hilfe“ angezeigte Befehle“ ein (entferne zuerst die falschen):',
+    allListed: 'Alle stehen schon in der Hilfeliste.',
+  },
+  es: {
+    off: 'Los comandos están desactivados (campo «Prefijo de los comandos de escena»).',
+    none: (prefix) =>
+      `Ningún comando enviado a las escenas desde que se inició la integración. Envíe uno desde Olvid, como «${prefix}garaje abrir», y vuelva a hacer clic.`,
+    head: 'Comandos enviados a las escenas desde que se inició la integración, el más reciente primero:',
+    times: (count) => `${count} vez/veces`,
+    listed: 'ya está en la lista de la ayuda',
+    paste:
+      'Para mostrarlos todos con la ayuda, ponga esto en el campo «Comandos mostrados por «!ayuda»» (quite antes los incorrectos):',
+    allListed: 'Todos están ya en la lista de la ayuda.',
+  },
+};
+
 // "code to type in Olvid", per language of the Configuration screen.
 const SAS_TO_TYPE = {
   en: 'code to type in Olvid: ',
@@ -90,12 +141,20 @@ const SAS_TO_TYPE = {
  * @param {object} deps.daemon - The Olvid daemon session.
  * @param {object} [deps.gladys] - The Gladys SDK instance (`getContacts`).
  * @param {Function} [deps.downloadPhoto] - Fetches a photo URL (seam for the tests).
+ * @param {object} [deps.commandHistory] - Commands passed to the scenes (createCommandHistory).
+ * @param {Function} [deps.getConfig] - The current configuration (read at each click).
  * @returns {Record<string, Function>} Handlers, keyed by manifest action key.
  * @example
  * const actions = buildActions({ daemon });
  * gladys.onAction('test_connection', actions.test_connection);
  */
-export function buildActions({ daemon, gladys, downloadPhoto = downloadProfilePhoto }) {
+export function buildActions({
+  daemon,
+  gladys,
+  downloadPhoto = downloadProfilePhoto,
+  commandHistory = createCommandHistory(),
+  getConfig = () => normalizeConfig(),
+}) {
   return {
     test_connection: async () => {
       const report = await withOlvidErrors(() => daemon.describeStatus());
@@ -255,6 +314,37 @@ export function buildActions({ daemon, gladys, downloadPhoto = downloadProfilePh
       );
     },
 
+    // The help cannot list the scenes, and a command cannot be told right or
+    // mistyped (see createCommandHistory): the commands sent lately are shown,
+    // and the administrator keeps the good ones. No Olvid call: it works while
+    // the daemon is down.
+    recent_commands: async () => {
+      const { command_prefix: prefix, command_list: commandList } = getConfig();
+      if (prefix === COMMANDS_OFF) {
+        return mapLanguages(RECENT_COMMAND_WORDS, (words) => words.off);
+      }
+      const recent = commandHistory.list();
+      if (recent.length === 0) {
+        return mapLanguages(RECENT_COMMAND_WORDS, (words) => words.none(prefix));
+      }
+      // The help list without its prefix, as typed in the field.
+      const listed = parseCommandList(commandList, prefix).map((item) => item.slice(prefix.length));
+      const isListed = (line) => listed.some((item) => item.toLowerCase() === line.toLowerCase());
+      // Commas and semicolons separate the items of the field.
+      const added = recent
+        .map(({ line }) => line.replace(/[;,]/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter((line) => line !== '' && !isListed(line));
+      const merged = [...new Set([...listed, ...added])].join(', ');
+      return mapLanguages(RECENT_COMMAND_WORDS, (words) => {
+        const lines = recent.map(({ line, count }) => {
+          const head = `${prefix}${line} — ${words.times(count)}`;
+          return isListed(line) ? `${head} — ${words.listed}` : head;
+        });
+        const tail = added.length > 0 ? `${words.paste}\n${merged}` : words.allListed;
+        return `${words.head}\n${lines.join('\n')}\n\n${tail}`;
+      });
+    },
+
     // The Configuration screen has no file field: the photo comes from a URL.
     // An empty field removes the photo.
     profile_photo: async (fields = {}) => {
@@ -280,6 +370,13 @@ export function buildActions({ daemon, gladys, downloadPhoto = downloadProfilePh
       };
     },
   };
+}
+
+// One text per language of the Configuration screen, from its words.
+function mapLanguages(wordsByLanguage, describe) {
+  return Object.fromEntries(
+    Object.entries(wordsByLanguage).map(([language, words]) => [language, describe(words)]),
+  );
 }
 
 // The UI shows what a handler throws: keep gRPC noise out of it.

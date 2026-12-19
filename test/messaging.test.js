@@ -10,6 +10,7 @@ import {
   looksLikeLinkCode,
   refreshContactLanguages,
 } from '../src/messaging.js';
+import { createCommandHistory } from '../src/commands.js';
 import { createFakeDaemon, createFakeGladys } from './helpers/fakeGladys.js';
 
 const CONTACT = 'AQAAAGdlbmVyaWM';
@@ -445,4 +446,34 @@ test('a help caught up late is answered, but not passed to the scenes', async ()
 
   assert.match(daemon.sent[0].text, /^Commandes/);
   assert.ok(!gladys.calls.some((c) => c.method === 'publishSceneEvent'));
+});
+
+// --- Recent commands --------------------------------------------------------------
+
+test('only the commands passed to the scenes are kept for the "Recent commands" button', async () => {
+  const commandHistory = createCommandHistory();
+  const send = async (gladys, text, overrides = fresh()) =>
+    handleIncomingMessage(
+      {
+        gladys,
+        daemon: createFakeDaemon(),
+        languages: new Map(),
+        commandPrefix: '!',
+        commandHistory,
+      },
+      incoming(text, overrides),
+    );
+
+  await send(createFakeGladys({ contacts: linkedToJohn }), '!garage open');
+  await send(createFakeGladys({ contacts: linkedToJohn }), '!help');
+  await send(createFakeGladys({ contacts: linkedToJohn }), '!late one', {
+    receivedAt: new Date(Date.now() - 3_600_000),
+  });
+  await send(
+    createFakeGladys({ contacts: linkedToJohn, sceneEventError: new Error('429') }),
+    '!failed one',
+  );
+  await send(createFakeGladys(), '!unlinked one');
+
+  assert.deepEqual(commandHistory.list(), [{ line: 'garage open', count: 1 }]);
 });

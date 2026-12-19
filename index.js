@@ -26,6 +26,7 @@ import { readFile } from 'node:fs/promises';
 import { GladysIntegration, logger } from '@gladysassistant/integration-sdk';
 
 import { buildActions } from './src/actions.js';
+import { createCommandHistory } from './src/commands.js';
 import {
   isConfigured,
   isManagedDaemon,
@@ -71,6 +72,10 @@ const languages = new Map();
 // Unlinked contacts trying linking codes: bounded per contact (src/messaging.js).
 const linkAttempts = createLinkAttemptLimiter();
 
+// Commands passed to the scenes, shown by the "Recent commands" button so the
+// administrator can copy the right ones into the help list (src/commands.js).
+const commandHistory = createCommandHistory();
+
 const daemon = new OlvidDaemon({
   // Olvid -> Gladys: the brain answers through onSendMessage below.
   // The settings are read at each message: a change of the form applies at once.
@@ -84,6 +89,7 @@ const daemon = new OlvidDaemon({
         commandPrefix: config.command_prefix,
         ignoreUnlinked: config.ignore_unlinked_contacts,
         commandList: config.command_list,
+        commandHistory,
       },
       message,
     ),
@@ -183,7 +189,7 @@ gladys.onSendMessage(async (contact, message) => {
 });
 
 // --- Manifest actions: buttons of the Configuration screen --------------------
-const actions = buildActions({ daemon, gladys });
+const actions = buildActions({ daemon, gladys, commandHistory, getConfig: () => config });
 for (const [key, handler] of Object.entries(actions)) {
   gladys.onAction(key, handler);
 }

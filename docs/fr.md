@@ -194,6 +194,13 @@ ajouté tout seul.
 - `help`, `aide`, `hilfe` et `ayuda` affichent l'aide. Une scène qui attend un
   de ces mots est quand même lancée, sans message en plus.
 
+Pour ne pas tout retaper : testez vos commandes depuis Olvid, puis cliquez sur
+**Commandes récentes** dans l'écran de configuration. Gladys liste les commandes
+transmises aux scènes depuis le démarrage de l'intégration, et donne la valeur
+du champ toute prête : la liste actuelle plus les nouvelles. Retirez les fautes
+de frappe avant de la coller : Gladys ne sait pas si une scène a répondu, elle
+ne peut donc pas les trier pour vous.
+
 ## Écrire dans une discussion ou un groupe
 
 L'action de scène **Envoyer dans une discussion Olvid** écrit un message dans

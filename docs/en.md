@@ -186,6 +186,13 @@ commands there yourself, separated by commas, for example
 - `help`, `aide`, `hilfe` and `ayuda` show the help. A scene waiting for one of
   these words still runs, without an extra message.
 
+No need to retype everything: test your commands from Olvid, then click
+**Recent commands** in the Configuration screen. Gladys lists the commands sent
+to the scenes since the integration started, and gives the value of the field
+ready to paste: the current list plus the new ones. Remove the typos before
+pasting it: Gladys cannot tell whether a scene answered, so it cannot sort them
+out for you.
+
 ## Posting in a discussion or a group
 
 The **Send to an Olvid discussion** scene action posts a message in any

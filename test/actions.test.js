@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildActions } from '../src/actions.js';
+import { createCommandHistory } from '../src/commands.js';
+import { normalizeConfig } from '../src/config.js';
 
 const LANGUAGES = ['en', 'fr', 'de', 'es'];
 
@@ -146,4 +148,56 @@ test('an empty contacts list says how to get one', async () => {
     gladys: { getContacts: async () => [] },
   }).list_contacts();
   assert.match(message.en, /invite Gladys first/);
+});
+
+// --- Recent commands --------------------------------------------------------------
+
+const recentCommands = (records, config = {}) => {
+  const commandHistory = createCommandHistory();
+  for (const record of records) {
+    commandHistory.record(record);
+  }
+  return buildActions({
+    daemon: {},
+    commandHistory,
+    getConfig: () => normalizeConfig(config),
+  }).recent_commands();
+};
+
+test('the recent commands come with the value to paste in the help list', async () => {
+  const message = await recentCommands(
+    [
+      { command: 'garage', arguments: 'open' },
+      { command: 'garage', arguments: 'open' },
+      { command: 'alarm', arguments: 'on' },
+      { command: 'say', arguments: 'hello, world' },
+    ],
+    { command_list: 'alarm on, heating 21' },
+  );
+  const lines = message.en.split('\n');
+  assert.equal(lines[1], '!say hello, world — 1 time(s)');
+  assert.equal(lines[2], '!alarm on — 1 time(s) — already in the help list');
+  assert.equal(lines[3], '!garage open — 2 time(s)');
+  // The field keeps what it had, plus the new ones; a comma would split an item.
+  assert.equal(lines.at(-1), 'alarm on, heating 21, say hello world, garage open');
+  assert.match(message.fr, /^!garage open — 2 fois$/m);
+});
+
+test('the recent commands say when all of them are already listed', async () => {
+  const message = await recentCommands([{ command: 'alarm', arguments: 'on' }], {
+    command_list: '!Alarm on',
+  });
+  assert.match(message.fr, /Elles sont toutes déjà dans la liste de l'aide\.$/);
+});
+
+test('without any command yet, the recent commands say how to send one', async () => {
+  const message = await recentCommands([], { command_prefix: '/' });
+  assert.match(message.en, /such as “\/garage open”/);
+});
+
+test('with the commands off, the recent commands say so', async () => {
+  const message = await recentCommands([{ command: 'garage', arguments: '' }], {
+    command_prefix: 'off',
+  });
+  assert.match(message.en, /Commands are turned off/);
 });

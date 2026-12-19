@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+- New **Recent commands** button: the commands sent to the scenes since the integration started, with how many times each, and the value of the **Commands shown by “!help”** field ready to paste (the current list plus the new ones). The list is not filled automatically: Gladys cannot tell a real command from a typo, since it does not say whether a scene answered.
+
 ## [1.8.0] - 2026-12-19
 
 - New **help command** (`!help`, `!aide`, `!hilfe`, `!ayuda`): a linked account gets how commands work and the list typed in the new **Commands shown by “!help”** field (Gladys cannot read the scenes, so the list is typed by hand). A scene waiting for one of these words still runs.
