@@ -73,3 +73,61 @@ export function isStaleCommand(receivedAt, now = Date.now()) {
   }
   return now - receivedAt.getTime() > COMMAND_MAX_AGE_MS;
 }
+
+// Command words answered by the integration itself with the help: the English
+// word and the ones of the other languages of the Gladys interface. A scene
+// using one of them still fires (see handleCommand): the help is added, never
+// in its way.
+export const HELP_COMMANDS = ['help', 'aide', 'hilfe', 'ayuda'];
+
+// Bounds of the command list shown by the help: typed in a one-line field, so
+// a long list is a mistake, and the help must stay readable in a chat bubble.
+const COMMAND_LIST_MAX_ITEMS = 50;
+const COMMAND_LIST_MAX_ITEM_LENGTH = 200;
+
+/**
+ * @description Tell whether a command asks for the help.
+ * @param {string} command - Command word, as parseCommand returns it (lowercase).
+ * @returns {boolean} True for "help" and its translations.
+ * @example
+ * isHelpCommand('aide'); // true
+ */
+export function isHelpCommand(command) {
+  return HELP_COMMANDS.includes(command);
+}
+
+/**
+ * @description Turn the `command_list` of the form into the lines the help
+ * shows: one command per item, separated by commas or semicolons (the field
+ * is a single line), each written with the prefix in use whether or not the
+ * administrator typed it.
+ * @param {string} list - The `command_list` of the configuration.
+ * @param {string} prefix - The `command_prefix` of the configuration.
+ * @returns {string[]} The commands, in the order typed, without duplicates.
+ * @example
+ * parseCommandList('garage open, !alarm on', '!'); // ['!garage open', '!alarm on']
+ */
+export function parseCommandList(list, prefix) {
+  if (typeof list !== 'string' || !prefix || prefix === COMMANDS_OFF) {
+    return [];
+  }
+  const commands = [];
+  for (const raw of list.split(/[;,\n]/)) {
+    let item = raw.trim();
+    // Typed with any of the prefixes: the one in use is put back below.
+    while (COMMAND_PREFIXES.includes(item[0])) {
+      item = item.slice(1).trimStart();
+    }
+    if (item === '') {
+      continue;
+    }
+    const line = `${prefix}${item.slice(0, COMMAND_LIST_MAX_ITEM_LENGTH)}`;
+    if (!commands.includes(line)) {
+      commands.push(line);
+    }
+    if (commands.length === COMMAND_LIST_MAX_ITEMS) {
+      break;
+    }
+  }
+  return commands;
+}

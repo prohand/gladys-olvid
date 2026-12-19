@@ -50,6 +50,7 @@ an admin key instead.
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Olvid → Gladys   | One-to-one messages are published to the brain (`publishMessage`), with the linking flow (`linkContact`) for unknown contacts   |
 | Scene commands   | `!garage open` fires the `command_received` scene trigger (`publishSceneEvent`), for linked contacts only, instead of the brain |
+| Help command     | `!help` (`!aide`…) answers how commands work and the list typed in `command_list`: the SDK cannot list scenes                   |
 | Discussions      | Scene action `send_to_discussion` posts in any discussion or group (send-only), designated by a stable code                     |
 | Gladys → Olvid   | `onSendMessage` delivers the answer or the notification; long texts are split, images are attached                              |
 | Offline messages | Unread messages waiting on the daemon are replayed at startup, keeping their original timestamp                                 |
@@ -90,7 +91,7 @@ The short version:
 │  │  ├─ identifiers.js              #   Gladys contact id <-> Olvid cryptographic identifier
 │  │  └─ attachments.js              #   base64 image from Gladys -> Olvid attachment
 │  ├─ messaging.js                   # routing: publish to the brain, fire a scene command, or run the linking flow
-│  ├─ commands.js                    # "!garage open" -> command word + arguments, stale commands dropped
+│  ├─ commands.js                    # "!garage open" -> command word + arguments, stale commands dropped, help
 │  ├─ actions.js                     # handlers of the Configuration screen buttons
 │  ├─ sceneActions.js                # handlers of the scene actions (post in a discussion or a group)
 │  ├─ config.js                      # config defaults + normalization

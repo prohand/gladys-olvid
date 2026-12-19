@@ -22,7 +22,7 @@
 
 import { createLogger } from '@gladysassistant/integration-sdk';
 
-import { isStaleCommand, parseCommand } from './commands.js';
+import { isHelpCommand, isStaleCommand, parseCommand, parseCommandList } from './commands.js';
 import { channelText } from './i18n.js';
 import { shortenContactKey } from './olvid/identifiers.js';
 import { truncateIncoming } from './text.js';
@@ -110,13 +110,22 @@ export function looksLikeLinkCode(text) {
  * @param {object} [deps.linkAttempts] - Limiter of the unlinked contacts (createLinkAttemptLimiter).
  * @param {string} [deps.commandPrefix] - The `command_prefix` of the configuration ('off' or absent: no commands).
  * @param {boolean} [deps.ignoreUnlinked] - Answer nothing to an unlinked contact (`ignore_unlinked_contacts`).
+ * @param {string} [deps.commandList] - The `command_list` of the configuration, shown by the help.
  * @param {object} incoming - The message, as normalized by the daemon module.
  * @returns {Promise<void>} Resolves once the message has been handled.
  * @example
  * await handleIncomingMessage({ gladys, daemon, languages }, incoming);
  */
 export async function handleIncomingMessage(
-  { gladys, daemon, languages, linkAttempts = null, commandPrefix = null, ignoreUnlinked = false },
+  {
+    gladys,
+    daemon,
+    languages,
+    linkAttempts = null,
+    commandPrefix = null,
+    ignoreUnlinked = false,
+    commandList = '',
+  },
   { contactKey, contactName, text, attachmentsCount, receivedAt },
 ) {
   const body = (text ?? '').trim();
@@ -140,7 +149,7 @@ export async function handleIncomingMessage(
       return;
     }
     const handled = await handleCommand(
-      { gladys, daemon, languages },
+      { gladys, daemon, languages, commandPrefix, commandList },
       { contactKey, contactName, receivedAt, command },
     );
     if (handled) {
@@ -226,7 +235,7 @@ async function answerUnlinked({ linkAttempts, reply, ignoreUnlinked }, { contact
  * @returns {Promise<boolean>} False when the contact is not linked (nothing was sent).
  */
 async function handleCommand(
-  { gladys, daemon, languages },
+  { gladys, daemon, languages, commandPrefix, commandList },
   { contactKey, contactName, receivedAt, command },
 ) {
   const shortKey = shortenContactKey(contactKey);
@@ -251,6 +260,27 @@ async function handleCommand(
   }
   const reply = (key, params) =>
     daemon.sendMessage(contactKey, { text: channelText(key, user.language, params) });
+  const sceneEvent = {
+    command: command.command,
+    arguments: command.arguments,
+    contact_name: String(contactName ?? '').slice(0, 1000),
+    user_first_name: user.first_name ?? null,
+    user_selector: user.selector ?? null,
+  };
+
+  if (isHelpCommand(command.command)) {
+    logger.info(`Help asked by ${shortKey}`);
+    await reply('command_help', {
+      prefix: commandPrefix,
+      commands: parseCommandList(commandList, commandPrefix),
+    });
+    if (!isStaleCommand(receivedAt)) {
+      await gladys
+        .publishSceneEvent(COMMAND_TRIGGER_KEY, sceneEvent)
+        .catch((e) => logger.warn(`Passing the help command to the scenes failed: ${e.message}`));
+    }
+    return true;
+  }
 
   if (isStaleCommand(receivedAt)) {
     logger.warn(`Command "${command.command}" from ${shortKey} received too long ago: not run`);
@@ -259,13 +289,7 @@ async function handleCommand(
   }
 
   try {
-    await gladys.publishSceneEvent(COMMAND_TRIGGER_KEY, {
-      command: command.command,
-      arguments: command.arguments,
-      contact_name: String(contactName ?? '').slice(0, 1000),
-      user_first_name: user.first_name ?? null,
-      user_selector: user.selector ?? null,
-    });
+    await gladys.publishSceneEvent(COMMAND_TRIGGER_KEY, sceneEvent);
   } catch (e) {
     logger.error(`Firing the command "${command.command}" failed: ${e.message}`);
     await reply('command_failed');

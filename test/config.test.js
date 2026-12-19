@@ -19,8 +19,16 @@ test('normalizeConfig returns the defaults, plus the internal keys', () => {
     assert.equal(config[key], value, `default ${key}`);
   }
   for (const key of INTERNAL_CONFIG_KEYS) {
-    assert.equal(config[key], '');
+    assert.equal(config[key], key === 'default_photo_applied' ? false : '', key);
   }
+});
+
+test('normalizeConfig reads the command list and the default photo flag', () => {
+  const config = normalizeConfig({ command_list: '  garage open; alarm on  ' });
+  assert.equal(config.command_list, 'garage open; alarm on');
+  assert.equal(normalizeConfig({ default_photo_applied: true }).default_photo_applied, true);
+  assert.equal(normalizeConfig({ default_photo_applied: 'true' }).default_photo_applied, true);
+  assert.equal(normalizeConfig({ default_photo_applied: 'yes' }).default_photo_applied, false);
 });
 
 test('normalizeConfig keeps user values over the defaults', () => {

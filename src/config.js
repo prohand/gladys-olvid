@@ -65,13 +65,25 @@ export const DEFAULT_CONFIG = {
   // `command_received` scene trigger instead of reaching the brain.
   // 'off' sends every message to the brain (see src/commands.js).
   command_prefix: '!',
+  // The commands the scenes answer to, typed by the administrator and listed
+  // by the help command ("!help"). Typed by hand because the integration
+  // cannot read the scenes: the SDK lists no scene, and firing a trigger does
+  // not say whether a scene matched. Empty: the help only explains the syntax.
+  command_list: '',
 };
 
 // Keys the integration stores by itself through `gladys.setConfig()`. They are
 // NOT part of the manifest config_schema (free internal storage, never rendered
 // in the Configuration screen) — which is exactly what a generated secret
 // needs: `managed_admin_client_key` is never shown to anyone.
-export const INTERNAL_CONFIG_KEYS = ['client_key', 'managed_admin_client_key'];
+// `default_photo_applied` records that the Gladys logo was offered to the
+// profile once (see OlvidDaemon.applyDefaultPhotoOnConnect): a photo the user
+// removed on purpose must not come back at the next restart.
+export const INTERNAL_CONFIG_KEYS = [
+  'client_key',
+  'managed_admin_client_key',
+  'default_photo_applied',
+];
 
 /**
  * Merge the user config with the defaults.
@@ -105,10 +117,13 @@ export function normalizeConfig(raw = {}) {
     command_prefix: COMMAND_PREFIXES.includes(raw.command_prefix)
       ? raw.command_prefix
       : DEFAULT_CONFIG.command_prefix,
+    command_list: String(raw.command_list ?? DEFAULT_CONFIG.command_list).trim(),
     // Internal storage: the identity client key minted by the integration, and
     // the admin key of the daemon Gladys runs itself.
     client_key: String(raw.client_key ?? '').trim(),
     managed_admin_client_key: String(raw.managed_admin_client_key ?? '').trim(),
+    default_photo_applied:
+      raw.default_photo_applied === true || raw.default_photo_applied === 'true',
   };
 }
 

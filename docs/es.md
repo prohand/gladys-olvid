@@ -66,6 +66,10 @@ perfil**: pegue la dirección (`https://…`) de una imagen JPEG o PNG de 5 MB c
 máximo. Gladys la descarga y la pone en su perfil de Olvid. Deje la dirección
 vacía para quitar la foto.
 
+Con el daemon gestionado por Gladys, el perfil recibe el **logotipo de Gladys**
+como foto en el primer arranque, si aún no tiene ninguna. Solo una vez: una foto
+que usted quite no vuelve. Su propio daemon nunca se toca.
+
 La última sección de la página, **Solo para mi propio daemon**, se queda vacía
 cuando Gladys gestiona el daemon.
 
@@ -180,6 +184,17 @@ Conviene saber:
 - el campo **Prefijo de los comandos de escena** permite elegir `!`, `/` o `#`,
   o desactivar los comandos («Sin comandos»): todos los mensajes van entonces
   al asistente.
+
+### Ayuda: `!ayuda`
+
+Envíe `!ayuda` (o `!help`): Gladys explica cómo funcionan los comandos y lista
+los del campo **Comandos mostrados por «!ayuda»**. Gladys no puede leer sus
+escenas: escriba allí usted mismo sus comandos, separados por comas, por ejemplo
+`garaje abrir, garaje cerrar, alarma on`. El prefijo se añade solo.
+
+- solo las cuentas vinculadas reciben la ayuda;
+- `help`, `aide`, `hilfe` y `ayuda` muestran la ayuda. Una escena que espera una
+  de estas palabras se inicia igualmente, sin mensaje adicional.
 
 ## Escribir en una conversación o un grupo
 
