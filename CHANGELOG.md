@@ -6,6 +6,8 @@ All notable changes to this integration are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-19
+
 - New **Recent commands** button: the commands sent to the scenes since the integration started, with how many times each, and the value of the **Commands shown by “!help”** field ready to paste (the current list plus the new ones). The list is not filled automatically: Gladys cannot tell a real command from a typo, since it does not say whether a scene answered.
 
 ## [1.8.0] - 2026-12-19
@@ -182,7 +184,8 @@ First public release.
 - Create the daemon volumes writable before starting the container
 - Give the daemon a temporary folder it is allowed to execute from
 
-[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/prohand/gladys-olvid/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/prohand/gladys-olvid/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/prohand/gladys-olvid/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/prohand/gladys-olvid/compare/v1.6.2...v1.7.0
 [1.6.2]: https://github.com/prohand/gladys-olvid/compare/v1.6.1...v1.6.2
